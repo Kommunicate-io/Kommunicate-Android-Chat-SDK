@@ -8,7 +8,9 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
@@ -21,22 +23,27 @@ import io.kommunicate.ui.kommunicate.callbacks.KmClickHandler;
 import io.kommunicate.ui.kommunicate.models.KmCountryCode;
 
 public class KmCountryCodeAdapter extends RecyclerView.Adapter<KmCountryCodeAdapter.CountryViewHolder> {
+    private static final int SELECTED_BACKGROUND_ALPHA = 0x1F;
     private final Context context;
     private final List<KmCountryCode> countries;
     private final List<KmCountryCode> filteredCountries;
     private final String selectedIsoCode;
     private final KmClickHandler<KmCountryCode> kmClickHandler;
+    private final int themeColor;
     private final int selectedBackgroundColor;
     private final int defaultBackgroundColor;
+    private final int dialCodeColor;
 
-    public KmCountryCodeAdapter(Context context, List<KmCountryCode> countries, String selectedIsoCode, KmClickHandler<KmCountryCode> kmClickHandler) {
+    public KmCountryCodeAdapter(Context context, List<KmCountryCode> countries, String selectedIsoCode, @ColorInt int themeColor, KmClickHandler<KmCountryCode> kmClickHandler) {
         this.context = context;
         this.countries = countries;
         this.filteredCountries = new ArrayList<>(countries);
         this.selectedIsoCode = selectedIsoCode;
         this.kmClickHandler = kmClickHandler;
-        this.selectedBackgroundColor = Utils.getColor(context, R.color.km_language_divider_color);
+        this.themeColor = themeColor;
+        this.selectedBackgroundColor = ColorUtils.setAlphaComponent(themeColor, SELECTED_BACKGROUND_ALPHA);
         this.defaultBackgroundColor = Utils.getColor(context, R.color.core_transparent_color);
+        this.dialCodeColor = Utils.getColor(context, R.color.km_language_code_text_color);
     }
 
     @NonNull
@@ -54,6 +61,7 @@ public class KmCountryCodeAdapter extends RecyclerView.Adapter<KmCountryCodeAdap
         viewHolder.flag.setText(country.getFlag());
         viewHolder.name.setText(country.getName());
         viewHolder.dialCode.setText(country.getDialCode());
+        viewHolder.dialCode.setTextColor(isSelected ? themeColor : dialCodeColor);
         viewHolder.parentView.setBackgroundColor(isSelected ? selectedBackgroundColor : defaultBackgroundColor);
     }
 

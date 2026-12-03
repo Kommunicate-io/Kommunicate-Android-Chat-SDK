@@ -101,7 +101,7 @@ public class LeadCollectionActivity extends KmBaseActivity implements View.OnCli
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         layoutManager.setOrientation(RecyclerView.VERTICAL);
         kmPreChatRecyclerView.setLayoutManager(layoutManager);
-        prechatInputAdapter = new KmPrechatInputAdapter((inputModelList != null && !inputModelList.isEmpty()) ? inputModelList : getDefaultModelList(), this);
+        prechatInputAdapter = new KmPrechatInputAdapter((inputModelList != null && !inputModelList.isEmpty()) ? inputModelList : getDefaultModelList(), this, themeHelper.getPrimaryColor());
         kmPreChatRecyclerView.setAdapter(prechatInputAdapter);
 
         Button startConversationButton = findViewById(R.id.start_conversation);

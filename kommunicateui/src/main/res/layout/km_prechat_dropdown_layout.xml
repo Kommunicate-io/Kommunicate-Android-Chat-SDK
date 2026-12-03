@@ -4,10 +4,19 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-<Spinner
-    android:id="@+id/prechatDropdownSpinner"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="8dp"
-    android:layout_marginBottom="8dp"/>
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/km_prechat_dropdown_background">
+
+        <Spinner
+            android:id="@+id/prechatDropdownSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp" />
+    </FrameLayout>
 </LinearLayout>

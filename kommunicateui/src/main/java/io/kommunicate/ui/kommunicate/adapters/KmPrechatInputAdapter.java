@@ -18,14 +18,16 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
+import androidx.core.view.ViewCompat;
+import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.kommunicate.ui.R;
 
 import io.kommunicate.models.KmPrechatInputModel;
 
+import io.kommunicate.ui.conversation.richmessaging.helpers.KmFormStyleHelper;
 import io.kommunicate.ui.kommunicate.models.KmCountryCode;
 import io.kommunicate.ui.kommunicate.utils.KmCountryCodeHelper;
 import io.kommunicate.ui.kommunicate.views.KmCountryCodePopup;
@@ -52,23 +54,22 @@ public class KmPrechatInputAdapter extends RecyclerView.Adapter {
     private Map<String, String> inputTextMap;
     private Map<String, KmCountryCode> countryCodeMap;
     private Context context;
-    @ColorInt
-    private int themeColor;
-    private ColorStateList fieldStrokeColor;
+    private final KmFormStyleHelper styleHelper;
+    private final ColorStateList fieldStrokeColor;
     private Runnable onInputChangedListener;
     public static final String PRECHAT_DROPDOWN_ELEMENT = "select";
     private static final int COUNTRY_CODE_INPUT_VIEW_TYPE = 3;
 
     public KmPrechatInputAdapter(List<KmPrechatInputModel> inputModelList, Context context) {
-        this(inputModelList, context, Utils.getColor(context, R.color.core_theme_color_primary));
+        this(inputModelList, context, new KmFormStyleHelper(context, false, Utils.getColor(context, R.color.core_theme_color_primary)));
     }
 
-    public KmPrechatInputAdapter(List<KmPrechatInputModel> inputModelList, Context context, @ColorInt int themeColor) {
+    public KmPrechatInputAdapter(List<KmPrechatInputModel> inputModelList, Context context, KmFormStyleHelper styleHelper) {
         this.inputModelList = inputModelList;
-        this.themeColor = themeColor;
+        this.styleHelper = styleHelper;
         this.fieldStrokeColor = new ColorStateList(
                 new int[][]{new int[]{android.R.attr.state_focused}, new int[]{}},
-                new int[]{themeColor, Utils.getColor(context, R.color.km_form_field_border)});
+                new int[]{styleHelper.getThemeColor(), styleHelper.getBorderColor()});
         this.dataMap = new HashMap<>();
         this.inputTextMap = new HashMap<>();
         this.countryCodeMap = new HashMap<>();
@@ -122,7 +123,7 @@ public class KmPrechatInputAdapter extends RecyclerView.Adapter {
             }
             dropdownViewHolder.label.setText(inputModel.getField());
             ArrayAdapter<String> adapter = new KmPrechatDropdownAdapter(context,
-                    android.R.layout.simple_spinner_item, inputModel, dropdownList);
+                    android.R.layout.simple_spinner_item, inputModel, dropdownList, styleHelper.getTextColor(), styleHelper.getHintColor());
             dropdownViewHolder.dropdownSpinner.setAdapter(adapter);
             adapter.setDropDownViewResource(R.layout.custom_spinner);
         }
@@ -288,7 +289,17 @@ public class KmPrechatInputAdapter extends RecyclerView.Adapter {
             inputEditText = itemView.findViewById(R.id.prechatInputEt);
             textInputLayout = itemView.findViewById(R.id.prechatTextInputLayout);
             textInputLayout.setBoxStrokeColorStateList(fieldStrokeColor);
-            textInputLayout.setCursorColor(ColorStateList.valueOf(themeColor));
+            textInputLayout.setCursorColor(ColorStateList.valueOf(styleHelper.getThemeColor()));
+            if (styleHelper.isDarkMode()) {
+                ColorStateList errorColor = ColorStateList.valueOf(styleHelper.getErrorColor());
+                label.setTextColor(styleHelper.getLabelColor());
+                inputEditText.setTextColor(styleHelper.getTextColor());
+                inputEditText.setHintTextColor(styleHelper.getHintColor());
+                textInputLayout.setBoxBackgroundColor(styleHelper.getFieldBackgroundColor());
+                textInputLayout.setBoxStrokeErrorColor(errorColor);
+                textInputLayout.setErrorTextColor(errorColor);
+                textInputLayout.setErrorIconTintList(errorColor);
+            }
 
             inputEditText.addTextChangedListener(new TextWatcher() {
                 @Override
@@ -316,11 +327,14 @@ public class KmPrechatInputAdapter extends RecyclerView.Adapter {
         public KmPrechatPhoneInputViewHolder(@NonNull View itemView) {
             super(itemView);
             textInputLayout.setExpandedHintEnabled(false);
-            textInputLayout.setPrefixTextColor(ColorStateList.valueOf(Utils.getColor(context, R.color.prechat_edittext_text_color)));
+            textInputLayout.setPrefixTextColor(inputEditText.getTextColors());
 
             TextView countryCodeTextView = textInputLayout.getPrefixTextView();
             countryCodeTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, inputEditText.getTextSize());
             countryCodeTextView.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_arrow_drop_down_black_18dp, 0);
+            if (styleHelper.isDarkMode()) {
+                TextViewCompat.setCompoundDrawableTintList(countryCodeTextView, ColorStateList.valueOf(styleHelper.getHintColor()));
+            }
             countryCodeTextView.setContentDescription(getString(R.string.km_select_country));
             countryCodeTextView.setOnClickListener(view -> {
                 int position = getAdapterPosition();
@@ -328,7 +342,7 @@ public class KmPrechatInputAdapter extends RecyclerView.Adapter {
                 if (model == null) {
                     return;
                 }
-                new KmCountryCodePopup(view.getContext(), countryCodeMap.get(model.getField()), themeColor, (selectedView, country) -> {
+                new KmCountryCodePopup(view.getContext(), countryCodeMap.get(model.getField()), styleHelper, (selectedView, country) -> {
                     selectCountry(model, country);
                     setCountryCode(country);
                     textInputLayout.setError(null);
@@ -357,6 +371,13 @@ public class KmPrechatInputAdapter extends RecyclerView.Adapter {
             super(itemView);
             label = itemView.findViewById(R.id.prechatDropdownLabel);
             dropdownSpinner = itemView.findViewById(R.id.prechatDropdownSpinner);
+            float cornerRadius = context.getResources().getDimension(R.dimen.km_prechat_field_corner_radius);
+            ((View) dropdownSpinner.getParent()).setBackground(styleHelper.createFieldShape(cornerRadius));
+            if (styleHelper.isDarkMode()) {
+                label.setTextColor(styleHelper.getLabelColor());
+                dropdownSpinner.setPopupBackgroundDrawable(styleHelper.createFieldShape(cornerRadius));
+                ViewCompat.setBackgroundTintList(dropdownSpinner, ColorStateList.valueOf(styleHelper.getHintColor()));
+            }
             dropdownSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
                 @Override
                 public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {

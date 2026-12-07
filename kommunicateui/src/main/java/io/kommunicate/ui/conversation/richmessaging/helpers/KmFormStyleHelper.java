@@ -29,10 +29,23 @@ public class KmFormStyleHelper {
     private final int themeColor;
 
     public KmFormStyleHelper(Context context, CustomizationSettings customizationSettings) {
+        this(context, KmThemeHelper.getInstance(context, customizationSettings).isDarkModeEnabledForSDK(),
+                KmThemeHelper.getInstance(context, customizationSettings).getRichMessageThemeColor());
+    }
+
+    public KmFormStyleHelper(Context context, boolean isDarkMode, @ColorInt int themeColor) {
         this.context = context;
-        KmThemeHelper themeHelper = KmThemeHelper.getInstance(context, customizationSettings);
-        this.isDarkMode = themeHelper.isDarkModeEnabledForSDK();
-        this.themeColor = themeHelper.getRichMessageThemeColor();
+        this.isDarkMode = isDarkMode;
+        this.themeColor = themeColor;
+    }
+
+    public boolean isDarkMode() {
+        return isDarkMode;
+    }
+
+    @ColorInt
+    public int getThemeColor() {
+        return themeColor;
     }
 
     @ColorInt
@@ -61,7 +74,7 @@ public class KmFormStyleHelper {
     }
 
     @ColorInt
-    private int getBorderColor() {
+    public int getBorderColor() {
         return getColor(R.color.km_form_field_border, R.color.km_form_field_border_night);
     }
 
@@ -70,18 +83,23 @@ public class KmFormStyleHelper {
      * A new instance is returned on every call, so it is safe to set on multiple views.
      */
     public Drawable createFieldBackground() {
+        float cornerRadius = DimensionsUtils.convertDpToPx(FIELD_CORNER_RADIUS_DP);
         StateListDrawable background = new StateListDrawable();
-        background.addState(new int[]{android.R.attr.state_activated}, createShape(getErrorColor(), FIELD_STROKE_DP));
-        background.addState(new int[]{android.R.attr.state_focused, android.R.attr.state_window_focused}, createShape(themeColor, FIELD_STROKE_FOCUSED_DP));
-        background.addState(new int[]{}, createShape(getBorderColor(), FIELD_STROKE_DP));
+        background.addState(new int[]{android.R.attr.state_activated}, createShape(getErrorColor(), FIELD_STROKE_DP, cornerRadius));
+        background.addState(new int[]{android.R.attr.state_focused, android.R.attr.state_window_focused}, createShape(themeColor, FIELD_STROKE_FOCUSED_DP, cornerRadius));
+        background.addState(new int[]{}, createShape(getBorderColor(), FIELD_STROKE_DP, cornerRadius));
         return background;
     }
 
-    private GradientDrawable createShape(@ColorInt int strokeColor, int strokeWidthDp) {
+    public Drawable createFieldShape(float cornerRadius) {
+        return createShape(getBorderColor(), FIELD_STROKE_DP, cornerRadius);
+    }
+
+    private GradientDrawable createShape(@ColorInt int strokeColor, int strokeWidthDp, float cornerRadius) {
         GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
         shape.setColor(getFieldBackgroundColor());
-        shape.setCornerRadius(DimensionsUtils.convertDpToPx(FIELD_CORNER_RADIUS_DP));
+        shape.setCornerRadius(cornerRadius);
         shape.setStroke(DimensionsUtils.convertDpToPx(strokeWidthDp), strokeColor);
         return shape;
     }

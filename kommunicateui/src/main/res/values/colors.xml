@@ -34,6 +34,7 @@
     <color name="km_form_label_night">#FFFFFF</color>
     <color name="km_form_error">#D32F2F</color>
     <color name="km_form_error_night">#FF6B6B</color>
+    <color name="km_country_search_background_night">#4A4A4A</color>
     <color name="km_disabled_view_color">#CFCFCF</color>
     <color name="km_list_item_header_text_color">#5c5aa7</color>
     <color name="km_list_item_text_color">#646262</color>

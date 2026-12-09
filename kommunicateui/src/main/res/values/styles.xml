@@ -31,10 +31,38 @@
         <item name="android:dropDownVerticalOffset">?attr/actionBarSize</item>
     </style>
 
-    <style name="KmPrechatPlaceholderText" parent="TextAppearance.AppCompat">
-        <item name="android:textSize">16sp</item>
-        <item name="android:fontFamily">sans-serif</item>
-        <item name="android:letterSpacing">0.06</item>
+    <style name="ThemeOverlay.Kommunicate.PrechatField" parent="Theme.MaterialComponents.Light.Bridge">
+        <item name="colorPrimary">@color/core_theme_color_primary</item>
+        <item name="colorAccent">@color/core_theme_color_primary</item>
+        <item name="colorError">@color/km_form_error</item>
+    </style>
+
+    <style name="Widget.Kommunicate.Prechat.TextInputLayout" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/km_form_field_background</item>
+        <item name="boxCornerRadiusTopStart">@dimen/km_prechat_field_corner_radius</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/km_prechat_field_corner_radius</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/km_prechat_field_corner_radius</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/km_prechat_field_corner_radius</item>
+        <item name="hintEnabled">false</item>
+        <item name="android:maxWidth">@null</item>
+    </style>
+
+    <style name="Widget.Kommunicate.Prechat.TextInputEditText" parent="Widget.MaterialComponents.TextInputEditText.OutlinedBox">
+        <item name="enforceMaterialTheme">false</item>
+        <item name="enforceTextAppearance">false</item>
+        <item name="android:background">@null</item>
+        <item name="android:textAppearance">@style/TextAppearance.MaterialComponents.Subtitle1</item>
+        <item name="android:textColor">@color/prechat_edittext_text_color</item>
+        <item name="android:textColorHint">@color/km_prechat_placeholder_text_color</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">16dp</item>
+    </style>
+
+    <style name="Widget.Kommunicate.Prechat.FieldLabel" parent="">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/km_prechat_text_color</item>
+        <item name="android:layout_marginBottom">6dp</item>
     </style>
 
     <style name="BottomSheetDialogTheme" parent="Theme.Design.Light.BottomSheetDialog">

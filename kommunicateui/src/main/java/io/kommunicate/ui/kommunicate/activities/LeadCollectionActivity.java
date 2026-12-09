@@ -19,6 +19,7 @@ import android.widget.TextView;
 import io.kommunicate.ui.CustomizationSettings;
 import io.kommunicate.ui.R;
 import io.kommunicate.ui.activities.KmBaseActivity;
+import io.kommunicate.ui.conversation.richmessaging.helpers.KmFormStyleHelper;
 import io.kommunicate.ui.kommunicate.adapters.KmPrechatInputAdapter;
 
 import io.kommunicate.Kommunicate;
@@ -29,6 +30,7 @@ import io.kommunicate.models.KmPrechatInputModel;
 import io.kommunicate.ui.kommunicate.utils.KmThemeHelper;
 import io.kommunicate.ui.utils.InsetHelper;
 import io.kommunicate.commons.AppContextService;
+import io.kommunicate.commons.commons.core.utils.Utils;
 import io.kommunicate.commons.file.FileUtils;
 import io.kommunicate.commons.json.GsonUtils;
 
@@ -95,13 +97,18 @@ public class LeadCollectionActivity extends KmBaseActivity implements View.OnCli
 
         }
         setupToolbar(themeHelper);
+        KmFormStyleHelper styleHelper = new KmFormStyleHelper(this, themeHelper.isDarkModeEnabledForSDK(), themeHelper.getPrimaryColor());
         greetingText = (TextView) findViewById(R.id.kmPreChatGreetingText);
         setGreetingsText();
+        if (styleHelper.isDarkMode()) {
+            findViewById(R.id.kmPreChatRootLayout).setBackgroundColor(Utils.getColor(this, R.color.dark_mode_default));
+            greetingText.setTextColor(styleHelper.getLabelColor());
+        }
         RecyclerView kmPreChatRecyclerView = findViewById(R.id.kmPreChatRecyclerView);
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         layoutManager.setOrientation(RecyclerView.VERTICAL);
         kmPreChatRecyclerView.setLayoutManager(layoutManager);
-        prechatInputAdapter = new KmPrechatInputAdapter((inputModelList != null && !inputModelList.isEmpty()) ? inputModelList : getDefaultModelList(), this);
+        prechatInputAdapter = new KmPrechatInputAdapter((inputModelList != null && !inputModelList.isEmpty()) ? inputModelList : getDefaultModelList(), this, styleHelper);
         kmPreChatRecyclerView.setAdapter(prechatInputAdapter);
 
         Button startConversationButton = findViewById(R.id.start_conversation);

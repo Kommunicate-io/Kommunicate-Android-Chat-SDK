@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import java.util.List;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import io.kommunicate.models.KmPrechatInputModel;
@@ -20,36 +21,36 @@ import io.kommunicate.models.KmPrechatInputModel;
 
 public class KmPrechatDropdownAdapter extends ArrayAdapter<String> {
     private KmPrechatInputModel prechatInputModel;
+    @ColorInt
+    private final int textColor;
+    @ColorInt
+    private final int placeholderColor;
 
     public  KmPrechatDropdownAdapter(@NonNull Context context, int textViewResourceId, KmPrechatInputModel inputModel, List<String> data) {
+        this(context, textViewResourceId, inputModel, data, Color.BLACK, Color.GRAY);
+    }
+
+    public KmPrechatDropdownAdapter(@NonNull Context context, int textViewResourceId, KmPrechatInputModel inputModel, List<String> data, @ColorInt int textColor, @ColorInt int placeholderColor) {
         super(context, textViewResourceId, data);
         this.prechatInputModel = inputModel;
+        this.textColor = textColor;
+        this.placeholderColor = placeholderColor;
     }
 
     @NonNull
     @Override
     public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-        View view = super.getDropDownView(position, convertView, parent);
-        TextView dropdownText = (TextView) view;
-        if(position == 0 && prechatInputModel.getPlaceholder() != null){
-            dropdownText.setTextColor(Color.GRAY);
-        }
-        else {
-            dropdownText.setTextColor(Color.BLACK);
-        }
-        return view;
+        return applyTextColor(position, super.getDropDownView(position, convertView, parent));
     }
 
     @Override
     public View getDropDownView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-        View view = super.getDropDownView(position, convertView, parent);
-        TextView dropdownText = (TextView) view;
-        if(position == 0 && prechatInputModel.getPlaceholder() != null){
-            dropdownText.setTextColor(Color.GRAY);
-        }
-        else {
-            dropdownText.setTextColor(Color.BLACK);
-        }
+        return applyTextColor(position, super.getDropDownView(position, convertView, parent));
+    }
+
+    private View applyTextColor(int position, View view) {
+        boolean isPlaceholder = position == 0 && prechatInputModel.getPlaceholder() != null;
+        ((TextView) view).setTextColor(isPlaceholder ? placeholderColor : textColor);
         return view;
     }
 

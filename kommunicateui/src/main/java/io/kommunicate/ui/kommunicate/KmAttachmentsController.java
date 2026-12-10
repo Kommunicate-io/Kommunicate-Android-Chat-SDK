@@ -6,7 +6,6 @@ import android.net.Uri;
 import android.os.AsyncTask;
 import android.provider.OpenableColumns;
 import android.text.TextUtils;
-import android.widget.Toast;
 
 import io.kommunicate.devkit.api.account.user.MobiComUserPreference;
 import io.kommunicate.devkit.api.attachment.FileClientService;
@@ -16,7 +15,6 @@ import io.kommunicate.ui.KommunicateSetting;
 import io.kommunicate.ui.R;
 import io.kommunicate.ui.async.FileTaskAsync;
 import io.kommunicate.ui.kommunicate.callbacks.PrePostUIMethods;
-import io.kommunicate.ui.kommunicate.views.KmToast;
 import io.kommunicate.commons.commons.core.utils.Utils;
 import io.kommunicate.commons.file.FileUtils;
 
@@ -211,27 +209,5 @@ public class KmAttachmentsController {
             }
         }
         return FILE_PROCESSING_DONE;
-    }
-
-    /**
-     * Shows the user facing error, if any, for a {@link #processFile} return code.
-     */
-    public static void showProcessFileError(Context context, int returnCode) {
-        switch (returnCode) {
-            case MAX_SIZE_EXCEEDED:
-                KmToast.error(context, R.string.info_attachment_max_allowed_file_size, Toast.LENGTH_LONG).show();
-                break;
-            case MIME_TYPE_EMPTY:
-                Utils.printLog(context, TAG, "URI mime type is empty.");
-                break;
-            case MIME_TYPE_NOT_SUPPORTED:
-                KmToast.error(context, R.string.info_file_attachment_mime_type_not_supported, Toast.LENGTH_LONG).show();
-                break;
-            case FORMAT_EMPTY:
-                Utils.printLog(context, TAG, "URI format(extension) is empty.");
-                break;
-            default:
-                break;
-        }
     }
 }

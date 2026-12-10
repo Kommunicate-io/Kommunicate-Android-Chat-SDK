@@ -44,6 +44,8 @@ import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.format.Formatter;
+import android.media.ThumbnailUtils;
+import android.provider.MediaStore;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
@@ -3308,8 +3310,9 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
      * @param file     the local copy of the picked file
      * @param mimeType the file's mime type, may be null
      * @param fileName the name to show, may be null
+     * @param fileSize the size in bytes, or a negative value when unknown
      */
-    public void showAttachmentPreview(File file, String mimeType, String fileName) {
+    public void showAttachmentPreview(File file, String mimeType, String fileName, long fileSize) {
         if (getContext() == null || attachmentLayout == null) {
             return;
         }
@@ -3325,8 +3328,9 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
         attachedFile.setVisibility(VISIBLE);
 
         TextView metaView = attachmentLayout.findViewById(R.id.km_attached_file_meta);
+        long size = fileSize >= 0 ? fileSize : file.length();
         String extension = FileUtils.getFileFormat(name);
-        StringBuilder meta = new StringBuilder(Formatter.formatShortFileSize(getContext(), file.length()));
+        StringBuilder meta = new StringBuilder(Formatter.formatShortFileSize(getContext(), size));
         if (!TextUtils.isEmpty(extension)) {
             meta.append(", ").append(getString(R.string.km_attachment_file_type, extension.toUpperCase(Locale.ROOT)));
         }
@@ -3356,7 +3360,7 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
                 int size = (int) (40 * getResources().getDisplayMetrics().density);
                 return FileUtils.getPreview(file.getAbsolutePath(), size, size);
             } else if (mimeType != null && mimeType.startsWith(VIDEO)) {
-                return new FileClientService(getContext()).createAndSaveVideoThumbnail(file.getAbsolutePath());
+                return ThumbnailUtils.createVideoThumbnail(file.getAbsolutePath(), MediaStore.Images.Thumbnails.MINI_KIND);
             }
         } catch (Exception | OutOfMemoryError e) {
             e.printStackTrace();
@@ -3367,12 +3371,18 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
     private void applyAttachmentPreviewTheme(TextView metaView) {
         boolean darkMode = themeHelper != null && themeHelper.isDarkModeEnabledForSDK();
         Context context = getContext();
-        GradientDrawable chipBackground = (GradientDrawable) attachmentLayout.findViewById(R.id.km_attachment_chip).getBackground().mutate();
+        View chip = attachmentLayout.findViewById(R.id.km_attachment_chip);
+        GradientDrawable chipBackground = new GradientDrawable();
+        chipBackground.setCornerRadius(10 * getResources().getDisplayMetrics().density);
         chipBackground.setColor(ContextCompat.getColor(context, darkMode ? R.color.km_attachment_chip_background_dark : R.color.km_attachment_chip_background));
         chipBackground.setStroke(Math.max(1, (int) getResources().getDisplayMetrics().density),
                 ContextCompat.getColor(context, darkMode ? R.color.km_attachment_chip_stroke_dark : R.color.km_attachment_chip_stroke));
-        ((GradientDrawable) attachmentLayout.findViewById(R.id.km_attachment_chip_icon_frame).getBackground().mutate())
-                .setColor(ContextCompat.getColor(context, darkMode ? R.color.km_attachment_chip_icon_background_dark : R.color.km_attachment_chip_icon_background));
+        chip.setBackground(chipBackground);
+
+        GradientDrawable iconBackground = new GradientDrawable();
+        iconBackground.setShape(GradientDrawable.OVAL);
+        iconBackground.setColor(ContextCompat.getColor(context, darkMode ? R.color.km_attachment_chip_icon_background_dark : R.color.km_attachment_chip_icon_background));
+        attachmentLayout.findViewById(R.id.km_attachment_chip_icon_frame).setBackground(iconBackground);
 
         int accent = themeHelper != null ? themeHelper.getSendButtonBackgroundColor() : ContextCompat.getColor(context, R.color.km_attachment_send_button);
         ((ImageView) attachmentLayout.findViewById(R.id.km_attachment_chip_icon)).setColorFilter(accent);

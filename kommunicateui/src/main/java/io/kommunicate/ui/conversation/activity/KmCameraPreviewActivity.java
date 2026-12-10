@@ -179,8 +179,11 @@ public class KmCameraPreviewActivity extends AppCompatActivity {
         int accent = themeHelper.getSendButtonBackgroundColor();
         float density = getResources().getDisplayMetrics().density;
 
-        ((GradientDrawable) findViewById(R.id.km_preview_input_bar).getBackground().mutate())
-                .setColor(color(R.color.km_preview_sheet_background, R.color.km_preview_sheet_background_dark));
+        GradientDrawable sheet = new GradientDrawable();
+        float sheetRadius = 24 * density;
+        sheet.setCornerRadii(new float[]{sheetRadius, sheetRadius, sheetRadius, sheetRadius, 0, 0, 0, 0});
+        sheet.setColor(color(R.color.km_preview_sheet_background, R.color.km_preview_sheet_background_dark));
+        findViewById(R.id.km_preview_input_bar).setBackground(sheet);
 
         // Pill shaped field, outlined with the brand color while typing.
         StateListDrawable field = new StateListDrawable();
@@ -196,7 +199,8 @@ public class KmCameraPreviewActivity extends AppCompatActivity {
     }
 
     private GradientDrawable fieldBackground(int strokeColor, float strokeWidth) {
-        GradientDrawable drawable = (GradientDrawable) ContextCompat.getDrawable(this, R.drawable.km_preview_field_background).mutate();
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setCornerRadius(23 * getResources().getDisplayMetrics().density);
         drawable.setColor(color(R.color.km_preview_field_background, R.color.km_preview_field_background_dark));
         drawable.setStroke(Math.round(strokeWidth), strokeColor);
         return drawable;

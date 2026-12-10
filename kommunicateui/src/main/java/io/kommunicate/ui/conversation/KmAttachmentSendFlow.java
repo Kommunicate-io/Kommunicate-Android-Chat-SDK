@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.app.ProgressDialog;
 import android.content.ClipData;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.widget.Toast;
 
 import androidx.activity.ComponentActivity;
@@ -126,6 +128,7 @@ public class KmAttachmentSendFlow {
     private void prepareSingleFile(final Uri uri) {
         final String fileName = FileUtils.getFileName(activity, uri);
         final String mimeType = FileUtils.getMimeTypeByContentUriOrOther(activity, uri);
+        final long fileSize = getFileSize(uri);
         int returnCode = attachmentsController.processFile(uri, customizationSettings, new ProgressPrePost() {
             @Override
             public void postTaskUIMethod(Uri selectedUri, boolean completed, File file) {
@@ -135,10 +138,10 @@ public class KmAttachmentSendFlow {
                     KmToast.error(activity, R.string.info_file_attachment_error, Toast.LENGTH_SHORT).show();
                     return;
                 }
-                fragment.showAttachmentPreview(file, mimeType, fileName);
+                fragment.showAttachmentPreview(file, mimeType, fileName, fileSize);
             }
         });
-        KmAttachmentsController.showProcessFileError(activity, returnCode);
+        showErrorFor(returnCode);
     }
 
     /**
@@ -147,13 +150,16 @@ public class KmAttachmentSendFlow {
     private void sendFiles(final List<Uri> uris) {
         final File[] files = new File[uris.size()];
         final int[] pending = {0};
-        final ProgressDialog progressDialog = showProgress();
+        final ProgressDialog progressDialog = ProgressDialog.show(activity, activity.getString(R.string.wait),
+                activity.getString(R.string.km_contacts_loading_info), true);
 
         Runnable sendWhenReady = () -> {
             if (pending[0] > 0) {
                 return;
             }
-            dismiss(progressDialog);
+            if (progressDialog.isShowing() && !activity.isFinishing()) {
+                progressDialog.dismiss();
+            }
             ArrayList<Uri> ready = new ArrayList<>();
             for (File file : files) {
                 if (file != null) {
@@ -187,7 +193,7 @@ public class KmAttachmentSendFlow {
             });
             if (returnCode != KmAttachmentsController.FILE_PROCESSING_DONE) {
                 pending[0]--;
-                KmAttachmentsController.showProcessFileError(activity, returnCode);
+                showErrorFor(returnCode);
             }
         }
         sendWhenReady.run();
@@ -197,14 +203,35 @@ public class KmAttachmentSendFlow {
         return completed && file != null && file.exists() && file.length() > 0;
     }
 
-    private ProgressDialog showProgress() {
-        return activity.isFinishing() ? null : ProgressDialog.show(activity, activity.getString(R.string.wait),
-                activity.getString(R.string.km_contacts_loading_info), true);
+    private long getFileSize(Uri uri) {
+        try (Cursor cursor = activity.getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE);
+                if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    return cursor.getLong(sizeIndex);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return -1;
     }
 
-    private void dismiss(ProgressDialog progressDialog) {
-        if (progressDialog != null && progressDialog.isShowing() && !activity.isFinishing()) {
-            progressDialog.dismiss();
+    private void showErrorFor(int returnCode) {
+        switch (returnCode) {
+            case KmAttachmentsController.MAX_SIZE_EXCEEDED:
+                KmToast.error(activity, R.string.info_attachment_max_allowed_file_size, Toast.LENGTH_LONG).show();
+                break;
+            case KmAttachmentsController.MIME_TYPE_NOT_SUPPORTED:
+                KmToast.error(activity, R.string.info_file_attachment_mime_type_not_supported, Toast.LENGTH_LONG).show();
+                break;
+            case KmAttachmentsController.EXCEPTION_OCCURED:
+            case KmAttachmentsController.MIME_TYPE_EMPTY:
+            case KmAttachmentsController.FORMAT_EMPTY:
+                KmToast.error(activity, R.string.info_file_attachment_error, Toast.LENGTH_SHORT).show();
+                break;
+            default:
+                break;
         }
     }
 
@@ -216,12 +243,17 @@ public class KmAttachmentSendFlow {
 
         @Override
         public void preTaskUIMethod() {
-            progressDialog = showProgress();
+            if (!activity.isFinishing()) {
+                progressDialog = ProgressDialog.show(activity, activity.getString(R.string.wait),
+                        activity.getString(R.string.km_contacts_loading_info), true);
+            }
         }
 
         @Override
         public void postTaskUIMethod(Uri uri, boolean completed, File file) {
-            dismiss(progressDialog);
+            if (progressDialog != null && progressDialog.isShowing() && !activity.isFinishing()) {
+                progressDialog.dismiss();
+            }
         }
     }
 }

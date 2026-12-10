@@ -897,7 +897,20 @@ public class ConversationActivity extends KmBaseActivity implements MessageCommu
     }
 
     private void doReturnCodeActions(int returnCode) {
-        KmAttachmentsController.showProcessFileError(this, returnCode);
+        switch (returnCode) {
+            case KmAttachmentsController.MAX_SIZE_EXCEEDED:
+                KmToast.error(this, R.string.info_attachment_max_allowed_file_size, Toast.LENGTH_LONG).show();
+                break;
+            case KmAttachmentsController.MIME_TYPE_EMPTY:
+                Utils.printLog(this, TAG, "URI mime type is empty.");
+                break;
+            case KmAttachmentsController.MIME_TYPE_NOT_SUPPORTED:
+                KmToast.error(this, R.string.info_file_attachment_mime_type_not_supported, Toast.LENGTH_LONG).show();
+                break;
+            case KmAttachmentsController.FORMAT_EMPTY:
+                Utils.printLog(this, TAG, "URI format(extension) is empty.");
+                break;
+        }
     }
 
     public void setToolbarTitleSubtitleColorFromSettings() {

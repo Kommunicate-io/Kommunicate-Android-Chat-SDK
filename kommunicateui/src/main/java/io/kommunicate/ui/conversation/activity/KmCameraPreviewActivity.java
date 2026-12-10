@@ -1,11 +1,15 @@
 package io.kommunicate.ui.conversation.activity;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.media.ExifInterface;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.AtomicFile;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -15,21 +19,29 @@ import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import io.kommunicate.commons.file.FileUtils;
+import io.kommunicate.commons.json.GsonUtils;
+import io.kommunicate.ui.CustomizationSettings;
 import io.kommunicate.ui.R;
+import io.kommunicate.ui.kommunicate.utils.KmThemeHelper;
 import io.kommunicate.ui.kommunicate.views.KmToast;
 
 /**
  * Full screen preview shown right after a photo is taken with the camera.
- * Step 1: rotate / accept / discard the photo. Step 2: add a caption and send.
+ * Step 1: rotate / accept / discard the photo. Step 2: add a caption and send
+ * (the crop / edit icon returns to step 1).
  * Returns {@link #EXTRA_CAPTION} with RESULT_OK; the image file at {@link #EXTRA_IMAGE_PATH}
  * is rewritten in place when the user rotated it.
  */
@@ -51,6 +63,7 @@ public class KmCameraPreviewActivity extends AppCompatActivity {
     private View reviewPanel;
     private View captionPanel;
     private EditText captionEditText;
+    private boolean darkMode;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,9 +77,24 @@ public class KmCameraPreviewActivity extends AppCompatActivity {
             return;
         }
 
+        // Draw edge to edge: the photo goes under the system bars, the controls are padded clear of them
+        // and the message sheet always sits right above the keyboard.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        final View topBar = findViewById(R.id.km_preview_caption_top_bar);
+        final View inputBar = findViewById(R.id.km_preview_input_bar);
+        final View reviewActions = findViewById(R.id.km_preview_review_actions);
+        final int topBarPadding = topBar.getPaddingTop();
+        final int inputBarPadding = inputBar.getPaddingBottom();
+        final int reviewActionsPadding = reviewActions.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.km_preview_root), (view, windowInsets) -> {
-            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            view.setPadding(bars.left, 0, bars.right, 0);
+            topBar.setPadding(topBar.getPaddingLeft(), topBarPadding + bars.top, topBar.getPaddingRight(), topBar.getPaddingBottom());
+            inputBar.setPadding(inputBar.getPaddingLeft(), inputBar.getPaddingTop(), inputBar.getPaddingRight(),
+                    inputBarPadding + Math.max(bars.bottom, ime.bottom));
+            reviewActions.setPadding(reviewActions.getPaddingLeft(), reviewActions.getPaddingTop(), reviewActions.getPaddingRight(),
+                    reviewActionsPadding + bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
 
@@ -75,6 +103,7 @@ public class KmCameraPreviewActivity extends AppCompatActivity {
         reviewImage = findViewById(R.id.km_preview_review_image);
         captionImage = findViewById(R.id.km_preview_caption_image);
         captionEditText = findViewById(R.id.km_preview_caption);
+        applyCaptionTheme();
 
         if (savedInstanceState != null) {
             rotation = savedInstanceState.getInt(STATE_ROTATION, 0);
@@ -87,7 +116,8 @@ public class KmCameraPreviewActivity extends AppCompatActivity {
         });
         findViewById(R.id.km_preview_confirm).setOnClickListener(v -> showCaptionStep(true));
         findViewById(R.id.km_preview_discard).setOnClickListener(v -> cancel());
-        findViewById(R.id.km_preview_cancel_btn).setOnClickListener(v -> cancel());
+        findViewById(R.id.km_preview_caption_close).setOnClickListener(v -> cancel());
+        findViewById(R.id.km_preview_crop).setOnClickListener(v -> showCaptionStep(false));
         findViewById(R.id.km_preview_send_btn).setOnClickListener(v -> send());
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -128,10 +158,68 @@ public class KmCameraPreviewActivity extends AppCompatActivity {
         executor.shutdown();
     }
 
+    /**
+     * Applies light / dark colors to the message sheet and tints the action buttons with the brand color.
+     */
+    private void applyCaptionTheme() {
+        CustomizationSettings settings = null;
+        try {
+            String json = FileUtils.loadSettingsJsonFile(getApplicationContext());
+            if (!TextUtils.isEmpty(json)) {
+                settings = (CustomizationSettings) GsonUtils.getObjectFromJson(json, CustomizationSettings.class);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        if (settings == null) {
+            settings = new CustomizationSettings();
+        }
+        KmThemeHelper themeHelper = KmThemeHelper.getInstance(this, settings);
+        darkMode = themeHelper.isDarkModeEnabledForSDK();
+        int accent = themeHelper.getSendButtonBackgroundColor();
+        float density = getResources().getDisplayMetrics().density;
+
+        ((GradientDrawable) findViewById(R.id.km_preview_input_bar).getBackground().mutate())
+                .setColor(color(R.color.km_preview_sheet_background, R.color.km_preview_sheet_background_dark));
+
+        // Pill shaped field, outlined with the brand color while typing.
+        StateListDrawable field = new StateListDrawable();
+        field.addState(new int[]{android.R.attr.state_focused}, fieldBackground(accent, 1.5f * density));
+        field.addState(new int[]{}, fieldBackground(color(R.color.km_preview_field_stroke, R.color.km_preview_field_stroke_dark), density));
+        captionEditText.setBackground(field);
+        captionEditText.setTextColor(color(R.color.km_preview_input_text, R.color.km_preview_input_text_dark));
+        captionEditText.setHintTextColor(color(R.color.km_preview_input_hint, R.color.km_preview_input_hint_dark));
+
+        ColorStateList accentTint = ColorStateList.valueOf(accent);
+        findViewById(R.id.km_preview_send_btn).setBackgroundTintList(accentTint);
+        findViewById(R.id.km_preview_confirm).setBackgroundTintList(accentTint);
+    }
+
+    private GradientDrawable fieldBackground(int strokeColor, float strokeWidth) {
+        GradientDrawable drawable = (GradientDrawable) ContextCompat.getDrawable(this, R.drawable.km_preview_field_background).mutate();
+        drawable.setColor(color(R.color.km_preview_field_background, R.color.km_preview_field_background_dark));
+        drawable.setStroke(Math.round(strokeWidth), strokeColor);
+        return drawable;
+    }
+
+    private int color(int lightColor, int darkColor) {
+        return ContextCompat.getColor(this, darkMode ? darkColor : lightColor);
+    }
+
+    /**
+     * Light system bar icons over the photo; dark navigation icons over the light message sheet.
+     */
+    private void updateSystemBarIcons() {
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(false);
+        controller.setAppearanceLightNavigationBars(captionStep && !darkMode);
+    }
+
     private void showCaptionStep(boolean show) {
         captionStep = show;
         reviewPanel.setVisibility(show ? View.GONE : View.VISIBLE);
         captionPanel.setVisibility(show ? View.VISIBLE : View.GONE);
+        updateSystemBarIcons();
         if (show) {
             captionEditText.requestFocus();
             InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);

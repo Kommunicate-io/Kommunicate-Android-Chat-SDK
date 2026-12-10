@@ -3,139 +3,169 @@
     android:id="@+id/km_preview_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/black">
+    android:background="@color/km_preview_screen_background">
 
     <!-- Step 1: review the captured photo -->
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/km_preview_review_panel"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="match_parent">
 
         <ImageView
             android:id="@+id/km_preview_review_image"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
             android:contentDescription="@null"
             android:scaleType="fitCenter" />
 
         <LinearLayout
+            android:id="@+id/km_preview_review_actions"
             android:layout_width="match_parent"
-            android:layout_height="96dp"
-            android:background="#CC3B3835"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/km_preview_rotate"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/km_preview_rotate"
-                android:src="@drawable/km_preview_ic_rotate" />
-
-            <ImageButton
-                android:id="@+id/km_preview_confirm"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/km_preview_confirm"
-                android:src="@drawable/km_preview_ic_check" />
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="@drawable/km_preview_scrim_bottom"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingTop="48dp"
+            android:paddingBottom="28dp">
 
             <ImageButton
                 android:id="@+id/km_preview_discard"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="@drawable/km_preview_round_button_background"
                 android:contentDescription="@string/cancel_text"
+                android:padding="14dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/km_preview_ic_close" />
-        </LinearLayout>
-    </LinearLayout>
 
-    <!-- Step 2: add a caption and send -->
+            <ImageButton
+                android:id="@+id/km_preview_confirm"
+                android:layout_width="68dp"
+                android:layout_height="68dp"
+                android:layout_marginStart="40dp"
+                android:layout_marginEnd="40dp"
+                android:background="@drawable/km_preview_send_button_background"
+                android:contentDescription="@string/km_preview_confirm"
+                android:elevation="4dp"
+                android:padding="18dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/km_preview_ic_check" />
+
+            <ImageButton
+                android:id="@+id/km_preview_rotate"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="@drawable/km_preview_round_button_background"
+                android:contentDescription="@string/km_preview_rotate"
+                android:padding="14dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/km_preview_ic_rotate" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Step 2: add a message and send -->
     <LinearLayout
         android:id="@+id/km_preview_caption_panel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#121C1A"
         android:orientation="vertical"
         android:visibility="gone">
 
-        <ImageView
-            android:id="@+id/km_preview_caption_image"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:contentDescription="@null"
-            android:padding="16dp"
-            android:scaleType="fitCenter" />
+            android:layout_weight="1">
 
+            <ImageView
+                android:id="@+id/km_preview_caption_image"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:paddingBottom="12dp"
+                android:scaleType="fitCenter" />
+
+            <FrameLayout
+                android:id="@+id/km_preview_caption_top_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/km_preview_scrim_top"
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="28dp">
+
+                <ImageButton
+                    android:id="@+id/km_preview_caption_close"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="start|top"
+                    android:background="@drawable/km_preview_round_button_background"
+                    android:contentDescription="@string/cancel_text"
+                    android:padding="11dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/km_preview_ic_close" />
+
+                <ImageButton
+                    android:id="@+id/km_preview_crop"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="end|top"
+                    android:background="@drawable/km_preview_round_button_background"
+                    android:contentDescription="@string/km_preview_edit"
+                    android:padding="11dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/km_preview_ic_crop" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- Rounded bottom sheet with the message field -->
         <LinearLayout
+            android:id="@+id/km_preview_input_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/km_attachment_screen_background"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:background="@drawable/km_preview_sheet_background"
+            android:elevation="8dp"
+            android:gravity="bottom"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="16dp">
 
             <EditText
                 android:id="@+id/km_preview_caption"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:background="@drawable/km_attachment_caption_background"
-                android:hint="@string/Add_caption"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/km_preview_field_background"
+                android:gravity="center_vertical|start"
+                android:hint="@string/km_preview_message_hint"
                 android:importantForAutofill="no"
                 android:inputType="textCapSentences|textMultiLine"
-                android:maxLines="4"
-                android:minHeight="48dp"
-                android:paddingStart="12dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="12dp"
-                android:textColor="@color/km_attachment_caption_text"
-                android:textColorHint="@color/km_attachment_caption_hint"
+                android:maxLines="5"
+                android:minHeight="46dp"
+                android:paddingStart="20dp"
+                android:paddingTop="11dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="11dp"
+                android:scrollbars="vertical"
+                android:textColor="@color/km_preview_input_text"
+                android:textColorHint="@color/km_preview_input_hint"
+                android:textCursorDrawable="@null"
                 android:textSize="16sp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:orientation="horizontal">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/km_preview_cancel_btn"
-                    android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/km_attachment_cancel_button_background"
-                    android:elevation="2dp"
-                    android:text="@string/cancel_text"
-                    android:textAllCaps="true"
-                    android:textColor="@android:color/white"
-                    android:textSize="16sp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/km_preview_send_btn"
-                    android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/km_attachment_send_button_background"
-                    android:drawableStart="@drawable/km_attachment_ic_send"
-                    android:drawablePadding="8dp"
-                    android:elevation="2dp"
-                    android:gravity="center"
-                    android:paddingStart="48dp"
-                    android:paddingEnd="48dp"
-                    android:text="@string/send_text"
-                    android:textAllCaps="true"
-                    android:textColor="@android:color/white"
-                    android:textSize="16sp" />
-            </LinearLayout>
+            <ImageButton
+                android:id="@+id/km_preview_send_btn"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="@drawable/km_preview_send_button_background"
+                android:contentDescription="@string/send_text"
+                android:elevation="3dp"
+                android:paddingStart="3dp"
+                android:scaleType="center"
+                android:src="@drawable/km_preview_ic_send" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

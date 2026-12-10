@@ -102,6 +102,7 @@ import io.kommunicate.ui.KommunicateSetting;
 import io.kommunicate.ui.R;
 import io.kommunicate.ui.activities.KmBaseActivity;
 import io.kommunicate.ui.conversation.ConversationUIService;
+import io.kommunicate.ui.conversation.KmAttachmentSendFlow;
 import io.kommunicate.ui.conversation.MessageCommunicator;
 import io.kommunicate.ui.conversation.MobiComKitBroadcastReceiver;
 import io.kommunicate.ui.conversation.fragment.ConversationFragment;
@@ -201,6 +202,7 @@ public class ConversationActivity extends KmBaseActivity implements MessageCommu
     private Uri videoFileUri;
     private Uri imageUri;
     private ConversationUIService conversationUIService;
+    private KmAttachmentSendFlow attachmentSendFlow;
     private SearchView searchView;
     private String searchTerm;
     private SearchListFragment searchListFragment;
@@ -511,6 +513,7 @@ public class ConversationActivity extends KmBaseActivity implements MessageCommu
         mActionBar.setHomeAsUpIndicator(R.drawable.km_home);
 
         kmAttachmentsController = new KmAttachmentsController(this);
+        attachmentSendFlow = new KmAttachmentSendFlow(this, customizationSettings, kmAttachmentsController, conversationUIService);
 
         googleApiClient = new GoogleApiClient.Builder(getApplicationContext())
                 .addConnectionCallbacks(this)
@@ -1370,8 +1373,7 @@ public class ConversationActivity extends KmBaseActivity implements MessageCommu
         if (Utils.hasMarshmallow() && PermissionsUtils.checkSelfForStoragePermission(this)) {
             applozicPermission.requestStoragePermissions(KmPermissions.REQUEST_STORAGE_ATTACHMENT);
         } else {
-            Intent intentPick = new Intent(this, MobiComAttachmentSelectorActivity.class);
-            startActivityForResult(intentPick, MultimediaOptionFragment.REQUEST_MULTI_ATTCAHMENT);
+            attachmentSendFlow.open();
         }
     }
 

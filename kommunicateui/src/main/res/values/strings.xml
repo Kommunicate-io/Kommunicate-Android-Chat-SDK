@@ -181,6 +181,10 @@
     <string name="km_preview_rotate">Rotate</string>
     <string name="km_preview_confirm">Use photo</string>
     <string name="km_preview_save_failed">Unable to prepare the photo</string>
+    <string name="km_preview_edit">Edit photo</string>
+    <string name="km_preview_message_hint">Type your message...</string>
+    <string name="km_attachment_remove">Remove attachment</string>
+    <string name="km_attachment_file_type">%1$s file</string>
     <string name="send_location">Send Location</string>
     <string name="send_your_current_location">Send your Current Location</string>
     <string name="Add_Contacts">Add Contacts</string>

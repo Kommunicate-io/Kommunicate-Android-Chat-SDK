@@ -43,6 +43,9 @@ import android.provider.OpenableColumns;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.format.Formatter;
+import android.media.ThumbnailUtils;
+import android.provider.MediaStore;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
@@ -962,6 +965,13 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
         mediaContainer = (ImageView) attachmentLayout.findViewById(R.id.media_container);
         attachedFile = (TextView) attachmentLayout.findViewById(R.id.attached_file);
         ImageView closeAttachmentLayout = (ImageView) attachmentLayout.findViewById(R.id.close_attachment_layout);
+        // The mic / voice mode buttons are an overlay pinned to the top of the input area:
+        // move them down with the text field while a file card is shown above it.
+        View editTextRow = list.findViewById(R.id.edit_text_linear_layout);
+        if (editTextRow != null && recordLayout != null) {
+            editTextRow.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                    recordLayout.setTranslationY(attachmentLayout.getVisibility() == VISIBLE ? attachmentLayout.getHeight() : 0));
+        }
 
         swipeLayout = (SwipeRefreshLayout) list.findViewById(R.id.swipe_container);
         swipeLayout.setColorScheme(android.R.color.holo_blue_bright,
@@ -1361,6 +1371,8 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
     }
 
     public void handleSendAndRecordButtonView(boolean isSendButtonVisible) {
+        // A file waiting above the text field can be sent without typing, so show send instead of the mic.
+        isSendButtonVisible = isSendButtonVisible || !TextUtils.isEmpty(filePath);
         boolean showRecordButton = (customizationSettings != null
                 && customizationSettings.getAttachmentOptions() != null
                 && customizationSettings.getAttachmentOptions().get(AUDIO_RECORD_OPTION) != null
@@ -1378,7 +1390,7 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
     private void setupVoiceModeUi() {
         boolean hasTypedMessage = messageEditText != null
                 && !TextUtils.isEmpty(messageEditText.getText().toString().trim());
-        voiceModeButton.setVisibility(isVoiceModeAvailable() && !hasTypedMessage ? VISIBLE : GONE);
+        voiceModeButton.setVisibility(isVoiceModeAvailable() && !hasTypedMessage && TextUtils.isEmpty(filePath) ? VISIBLE : GONE);
         voiceModeButton.setOnClickListener(view -> startVoiceMode());
         voiceModeView.setActionListener(new KmVoiceModeView.ActionListener() {
             @Override
@@ -1488,7 +1500,7 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
         boolean hasTypedMessage = messageEditText != null
                 && !TextUtils.isEmpty(messageEditText.getText().toString().trim());
         if (voiceModeButton != null) {
-            voiceModeButton.setVisibility(isVoiceModeAvailable && !hasTypedMessage ? VISIBLE : GONE);
+            voiceModeButton.setVisibility(isVoiceModeAvailable && !hasTypedMessage && TextUtils.isEmpty(filePath) ? VISIBLE : GONE);
         }
         if (recordLayout != null) {
             recordLayout.setVisibility(isRecordOptionEnabled || isVoiceModeAvailable ? VISIBLE : GONE);
@@ -2023,8 +2035,13 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
             sendBroadcastMessage(message, filePath);
         }
         this.messageMetaData = null;
+        boolean sentAttachment = !TextUtils.isEmpty(filePath);
         filePath = null;
         pendingAttachmentCaption = null;
+        if (sentAttachment && messageEditText != null && TextUtils.isEmpty(messageEditText.getText().toString().trim())) {
+            // The file is gone and nothing is typed: bring back the mic / voice mode buttons.
+            handleSendAndRecordButtonView(false);
+        }
         return true;
     }
 
@@ -3285,6 +3302,92 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             handleTypingMessage(false);
         }, botIntervalDelay);
+    }
+
+    /**
+     * Shows a single picked file above the message box. The text typed in the message box is sent as its caption.
+     *
+     * @param file     the local copy of the picked file
+     * @param mimeType the file's mime type, may be null
+     * @param fileName the name to show, may be null
+     * @param fileSize the size in bytes, or a negative value when unknown
+     */
+    public void showAttachmentPreview(File file, String mimeType, String fileName, long fileSize) {
+        if (getContext() == null || attachmentLayout == null) {
+            return;
+        }
+        if (file == null || !file.exists()) {
+            KmToast.error(getContext(), R.string.file_not_selected, Toast.LENGTH_LONG).show();
+            return;
+        }
+        filePath = Uri.parse(file.getAbsolutePath()).toString();
+        pendingAttachmentCaption = null;
+
+        String name = !TextUtils.isEmpty(fileName) ? fileName : file.getName();
+        attachedFile.setText(name);
+        attachedFile.setVisibility(VISIBLE);
+
+        TextView metaView = attachmentLayout.findViewById(R.id.km_attached_file_meta);
+        long size = fileSize >= 0 ? fileSize : file.length();
+        String extension = FileUtils.getFileFormat(name);
+        StringBuilder meta = new StringBuilder(Formatter.formatShortFileSize(getContext(), size));
+        if (!TextUtils.isEmpty(extension)) {
+            meta.append(", ").append(getString(R.string.km_attachment_file_type, extension.toUpperCase(Locale.ROOT)));
+        }
+        metaView.setText(meta);
+        metaView.setVisibility(VISIBLE);
+
+        mediaContainer.setImageBitmap(null);
+        if (previewThumbnail != null && !previewThumbnail.isRecycled()) {
+            previewThumbnail.recycle();
+        }
+        previewThumbnail = createAttachmentThumbnail(file, mimeType);
+        if (previewThumbnail != null) {
+            mediaContainer.setImageBitmap(previewThumbnail);
+        }
+
+        applyAttachmentPreviewTheme(metaView);
+        attachmentLayout.setVisibility(VISIBLE);
+        handleSendAndRecordButtonView(true);
+        if (messageEditText != null) {
+            messageEditText.requestFocus();
+        }
+    }
+
+    private Bitmap createAttachmentThumbnail(File file, String mimeType) {
+        try {
+            if (mimeType != null && mimeType.startsWith(IMAGE)) {
+                int size = (int) (40 * getResources().getDisplayMetrics().density);
+                return FileUtils.getPreview(file.getAbsolutePath(), size, size);
+            } else if (mimeType != null && mimeType.startsWith(VIDEO)) {
+                return ThumbnailUtils.createVideoThumbnail(file.getAbsolutePath(), MediaStore.Images.Thumbnails.MINI_KIND);
+            }
+        } catch (Exception | OutOfMemoryError e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    private void applyAttachmentPreviewTheme(TextView metaView) {
+        boolean darkMode = themeHelper != null && themeHelper.isDarkModeEnabledForSDK();
+        Context context = getContext();
+        View chip = attachmentLayout.findViewById(R.id.km_attachment_chip);
+        GradientDrawable chipBackground = new GradientDrawable();
+        chipBackground.setCornerRadius(10 * getResources().getDisplayMetrics().density);
+        chipBackground.setColor(ContextCompat.getColor(context, darkMode ? R.color.km_attachment_chip_background_dark : R.color.km_attachment_chip_background));
+        chipBackground.setStroke(Math.max(1, (int) getResources().getDisplayMetrics().density),
+                ContextCompat.getColor(context, darkMode ? R.color.km_attachment_chip_stroke_dark : R.color.km_attachment_chip_stroke));
+        chip.setBackground(chipBackground);
+
+        GradientDrawable iconBackground = new GradientDrawable();
+        iconBackground.setShape(GradientDrawable.OVAL);
+        iconBackground.setColor(ContextCompat.getColor(context, darkMode ? R.color.km_attachment_chip_icon_background_dark : R.color.km_attachment_chip_icon_background));
+        attachmentLayout.findViewById(R.id.km_attachment_chip_icon_frame).setBackground(iconBackground);
+
+        int accent = themeHelper != null ? themeHelper.getSendButtonBackgroundColor() : ContextCompat.getColor(context, R.color.km_attachment_send_button);
+        ((ImageView) attachmentLayout.findViewById(R.id.km_attachment_chip_icon)).setColorFilter(accent);
+        attachedFile.setTextColor(ContextCompat.getColor(context, darkMode ? R.color.km_attachment_chip_title_dark : R.color.km_attachment_chip_title));
+        metaView.setTextColor(ContextCompat.getColor(context, darkMode ? R.color.km_attachment_chip_subtitle_dark : R.color.km_attachment_chip_subtitle));
     }
 
     public void loadFile(Uri uri, File file, String mimeType) {

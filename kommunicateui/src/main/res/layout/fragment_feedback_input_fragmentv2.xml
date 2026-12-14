@@ -97,7 +97,7 @@
             android:textColorHint="#67757E"
             android:inputType="textMultiLine"
             android:lines="3"
-            android:padding="8dp" />
+            android:padding="12dp" />
 
         <Button
             android:id="@+id/btn_submit"

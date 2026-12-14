@@ -40,6 +40,7 @@ import io.kommunicate.ui.R;
 import io.kommunicate.ui.conversation.richmessaging.KmRichMessage;
 import io.kommunicate.ui.conversation.richmessaging.form.KmDropdownItemAdapter;
 import io.kommunicate.ui.conversation.richmessaging.helpers.KmFormStateHelper;
+import io.kommunicate.ui.conversation.richmessaging.helpers.KmFormStyleHelper;
 import io.kommunicate.ui.conversation.richmessaging.models.KmFormStateModel;
 import io.kommunicate.ui.conversation.richmessaging.models.v2.KmFormPayloadModel;
 import io.kommunicate.ui.conversation.richmessaging.views.KmFlowLayout;
@@ -210,6 +211,7 @@ public class KmFormItemAdapter extends RecyclerView.Adapter {
                                 return false;
                             }
                         });
+                        editText.setActivated(validationArray.get(position) == 1);
                         if (validationArray.get(position) == 1) {
                             formItemViewHolder.formValidationText.setVisibility(View.VISIBLE);
                             formItemViewHolder.formValidationText.setText(textModel.getValidation() != null
@@ -247,6 +249,7 @@ public class KmFormItemAdapter extends RecyclerView.Adapter {
                                 return false;
                             }
                         });
+                        editText.setActivated(validationArray.get(position) == 1);
                         if (validationArray.get(position) == 1) {
                             formItemViewHolder.formValidationText.setVisibility(View.VISIBLE);
                             formItemViewHolder.formValidationText.setText(textAreaModel.getValidation() != null
@@ -379,6 +382,7 @@ public class KmFormItemAdapter extends RecyclerView.Adapter {
                             handleItemVisibility(formItemViewHolder, formItemViewHolder.formDropdownListContainer);
                             if (dropdownList.getOptions() != null) {
                                 
+                                formItemViewHolder.formDropdownListContainer.setActivated(validationArray.get(position) == 1);
                                 if (validationArray.get(position) == 1) {
                                     formItemViewHolder.formValidationText.setVisibility(View.VISIBLE);
                                     formItemViewHolder.formValidationText.setText(dropdownList.getValidation() != null
@@ -654,21 +658,37 @@ public class KmFormItemAdapter extends RecyclerView.Adapter {
         public KmFormItemViewHolder(@NonNull View itemView) {
             super(itemView);
 
+            KmFormStyleHelper styleHelper = new KmFormStyleHelper(context, customizationSettings);
             formLabel = itemView.findViewById(R.id.km_form_label_text);
-            KmThemeHelper themeHelper = KmThemeHelper.getInstance(context, customizationSettings);
-            if (formLabel != null && themeHelper.isDarkModeEnabledForSDK()){
-                formLabel.setTextColor(context.getResources().getColor(R.color.white));
+            if (formLabel != null) {
+                formLabel.setTextColor(styleHelper.getLabelColor());
             }
             formEditText = itemView.findViewById(R.id.km_form_edit_text);
-            if (formEditText != null && themeHelper.isDarkModeEnabledForSDK()){
-                formEditText.setTextColor(context.getResources().getColor(R.color.received_message_bg_color_night));
+            if (formEditText != null) {
+                formEditText.setTextColor(styleHelper.getTextColor());
+                formEditText.setHintTextColor(styleHelper.getHintColor());
+                formEditText.setBackground(styleHelper.createFieldBackground());
             }
             formItemRootLayout = itemView.findViewById(R.id.km_form_item_root_layout);
             formFlowLayout = itemView.findViewById(R.id.km_form_selection_layout);
             formDatePicker = itemView.findViewById(R.id.km_form_date_picker);
+            if (formDatePicker != null) {
+                formDatePicker.setTextColor(styleHelper.getTextColor());
+                formDatePicker.setBackground(styleHelper.createFieldBackground());
+                formDatePicker.setCompoundDrawableTintList(ColorStateList.valueOf(styleHelper.getTextColor()));
+            }
             formDropdownList = itemView.findViewById(R.id.km_form_dropdown_list);
+            if (formDropdownList != null) {
+                formDropdownList.setBackgroundTintList(ColorStateList.valueOf(styleHelper.getTextColor()));
+            }
             formDropdownListContainer = itemView.findViewById(R.id.km_form_dropdown_list_container);
+            if (formDropdownListContainer != null) {
+                formDropdownListContainer.setBackground(styleHelper.createFieldBackground());
+            }
             formValidationText = itemView.findViewById(R.id.km_form_validation_text);
+            if (formValidationText != null) {
+                formValidationText.setTextColor(styleHelper.getErrorColor());
+            }
 
             if (formEditText != null) {
                 formEditText.addTextChangedListener(new TextWatcher() {
@@ -721,12 +741,14 @@ public class KmFormItemAdapter extends RecyclerView.Adapter {
         }
 
         public EditText getEditTextField() {
+            formEditText.setMinLines(1);
             formEditText.setInputType(InputType.TYPE_CLASS_TEXT);
             formEditText.setTransformationMethod(null);
             return formEditText;
         }
 
         public EditText getPasswordTextField() {
+            formEditText.setMinLines(1);
             formEditText.setInputType(InputType.TYPE_TEXT_VARIATION_PASSWORD);
             formEditText.setTransformationMethod(PasswordTransformationMethod.getInstance());
             return formEditText;

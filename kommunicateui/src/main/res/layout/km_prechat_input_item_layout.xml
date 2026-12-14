@@ -2,23 +2,28 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        android:id="@+id/prechatInputLabel"
+        style="@style/Widget.Kommunicate.Prechat.FieldLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:labelFor="@id/prechatInputEt" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/prechatTextInputLayout"
+        style="@style/Widget.Kommunicate.Prechat.TextInputLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp">
+        android:theme="@style/ThemeOverlay.Kommunicate.PrechatField">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/prechatInputEt"
+            style="@style/Widget.Kommunicate.Prechat.TextInputEditText"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif"
-            android:letterSpacing="0.06"
-            android:textColor="@color/prechat_edittext_text_color"
-            android:textSize="16sp"
-            android:textStyle="normal" />
+            android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
 </LinearLayout>

@@ -327,4 +327,8 @@
         <item>हटाना</item>
         <item>ग्रुप एडमिन बनाएं</item>
     </string-array>
+    <string name="km_preview_edit">फ़ोटो संपादित करें</string>
+    <string name="km_preview_message_hint">अपना संदेश लिखें...</string>
+    <string name="km_attachment_remove">अटैचमेंट हटाएं</string>
+    <string name="km_attachment_file_type">%1$s फ़ाइल</string>
 </resources>

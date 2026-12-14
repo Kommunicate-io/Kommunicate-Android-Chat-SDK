@@ -194,46 +194,6 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
-        <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            android:id="@+id/attachment_layout"
-            android:layout_width="fill_parent"
-            android:layout_height="0dp"
-            android:layout_gravity="bottom"
-            android:layout_weight="4"
-            android:background="@color/white"
-            android:clickable="false"
-            android:longClickable="false"
-            android:visibility="gone">
-
-            <ImageView
-                android:id="@+id/media_container"
-                android:layout_width="fill_parent"
-                android:layout_height="fill_parent"
-                android:adjustViewBounds="true" />
-
-            <TextView
-                android:id="@+id/attached_file"
-                android:layout_width="fill_parent"
-                android:layout_height="fill_parent"
-                android:adjustViewBounds="true" />
-
-            <ProgressBar
-                android:id="@+id/media_upload_progress_bar"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
-                android:visibility="gone" />
-
-            <ImageButton
-                android:id="@+id/close_attachment_layout"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentTop="true"
-                android:layout_alignParentEnd="true"
-                android:layout_alignParentRight="true"
-                android:src="@drawable/km_ic_action_cancel" />
-
-        </RelativeLayout>
 
         <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
             android:id="@+id/extended_sending_option_layout"
@@ -453,6 +413,109 @@
                         android:orientation="vertical">
 
                         <include layout="@layout/reply_message_layout" />
+
+                        <!-- Single attachment waiting to be sent, shown inside the input area, above the text field -->
+                        <RelativeLayout
+                            android:id="@+id/attachment_layout"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clickable="false"
+                            android:longClickable="false"
+                            android:paddingStart="12dp"
+                            android:paddingTop="6dp"
+                            android:paddingEnd="12dp"
+                            android:paddingBottom="4dp"
+                            android:visibility="gone">
+
+                            <LinearLayout
+                                android:id="@+id/km_attachment_chip"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:layout_marginEnd="10dp"
+                                android:background="@drawable/km_attachment_chip_background"
+                                android:gravity="center_vertical"
+                                android:minHeight="56dp"
+                                android:orientation="horizontal"
+                                android:paddingStart="8dp"
+                                android:paddingTop="8dp"
+                                android:paddingEnd="14dp"
+                                android:paddingBottom="8dp">
+
+                                <FrameLayout
+                                    android:id="@+id/km_attachment_chip_icon_frame"
+                                    android:layout_width="40dp"
+                                    android:layout_height="40dp"
+                                    android:background="@drawable/km_attachment_chip_icon_background">
+
+                                    <ImageView
+                                        android:id="@+id/km_attachment_chip_icon"
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@null"
+                                        android:src="@drawable/km_attachment_chip_ic_file" />
+
+                                    <ImageView
+                                        android:id="@+id/media_container"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="match_parent"
+                                        android:contentDescription="@null"
+                                        android:scaleType="centerCrop" />
+                                </FrameLayout>
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="10dp"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/attached_file"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="middle"
+                                        android:maxWidth="200dp"
+                                        android:singleLine="true"
+                                        android:textColor="@color/km_attachment_chip_title"
+                                        android:textSize="14sp" />
+
+                                    <TextView
+                                        android:id="@+id/km_attached_file_meta"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:maxWidth="200dp"
+                                        android:singleLine="true"
+                                        android:textColor="@color/km_attachment_chip_subtitle"
+                                        android:textSize="11sp"
+                                        android:visibility="gone" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <ProgressBar
+                                android:id="@+id/media_upload_progress_bar"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_alignTop="@id/km_attachment_chip"
+                                android:layout_alignBottom="@id/km_attachment_chip"
+                                android:layout_alignEnd="@id/km_attachment_chip"
+                                android:layout_marginEnd="8dp"
+                                android:visibility="gone" />
+
+                            <ImageButton
+                                android:id="@+id/close_attachment_layout"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:layout_alignTop="@id/km_attachment_chip"
+                                android:layout_alignEnd="@id/km_attachment_chip"
+                                android:layout_marginTop="-8dp"
+                                android:layout_marginEnd="-10dp"
+                                android:background="@drawable/km_attachment_chip_close_background"
+                                android:contentDescription="@string/km_attachment_remove"
+                                android:scaleType="center"
+                                android:src="@drawable/km_attachment_chip_ic_close" />
+                        </RelativeLayout>
 
                         <RelativeLayout
                             android:id="@+id/edit_text_linear_layout"

@@ -86,4 +86,9 @@
     <color name="core_custom_channel_message_text_color">#cccccc</color>
     <color name="core_reply_sent_message_bg_color">#C0C0C0</color>
     <color name="core_reply_received_message_bg_color">#F5F5F5</color>
+    <color name="km_in_queue_background">#F3F3F8</color>
+    <color name="km_in_queue_background_dark">#2C2C2E</color>
+    <color name="km_in_queue_text">#313131</color>
+    <color name="km_in_queue_text_dark">#E5E5EA</color>
+    <color name="km_in_queue_accent">#5553B7</color>
 </resources>

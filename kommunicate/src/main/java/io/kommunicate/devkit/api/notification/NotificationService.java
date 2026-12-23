@@ -1,6 +1,7 @@
 package io.kommunicate.devkit.api.notification;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -40,6 +41,7 @@ import io.kommunicate.devkit.api.conversation.database.MessageDatabaseService;
 import io.kommunicate.devkit.channel.service.ChannelService;
 import io.kommunicate.devkit.contact.AppContactService;
 import io.kommunicate.devkit.listners.ConstantsHandler;
+import io.kommunicate.utils.KmAppStateTracker;
 import io.noties.markwon.Markwon;
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin;
 import io.noties.markwon.html.HtmlPlugin;
@@ -89,6 +91,7 @@ public class NotificationService {
     private static final String take_Order = "takeOrder";
     private static final String ACTIVITY_OPEN = "activity.open.on.notification";
     private Markwon markwon;
+    private static volatile InAppBannerHandler inAppBannerHandler;
 
     public NotificationService(int iconResourceID, Context context, int wearable_action_label, int wearable_action_title, int wearable_send_icon) {
         this.context = context;
@@ -113,6 +116,10 @@ public class NotificationService {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             notificationChannels.prepareNotificationChannels();
         }
+    }
+
+    public static void setInAppBannerHandler(InAppBannerHandler handler) {
+        inAppBannerHandler = handler;
     }
 
     public void notifyUser(Contact contact, Channel channel, Message message, int index) {
@@ -399,15 +406,8 @@ public class NotificationService {
         return notificationInfo;
     }
 
-    public void notifyUserForNormalMessage(Contact contact, Channel channel, Message message, int index) {
+    private String getNotificationText(Message message) {
         String notificationText;
-        NotificationInfo notificationInfo = getNotificationInfo(contact, channel, message);
-        if(notificationInfo == null) {
-            return;
-        }
-        Bitmap notificationIconBitmap = notificationInfo.notificationIconBitmap;
-        Contact displayNameContact = notificationInfo.displayNameContact;
-
         if (message.getContentType() == Message.ContentType.LOCATION.getValue()) {
             notificationText = getText(0);
         } else if (message.getContentType() == Message.ContentType.AUDIO_MSG.getValue()) {
@@ -438,13 +438,10 @@ public class NotificationService {
             notificationText = NOTIFICATION_TEXT_NOT_AVAILABLE;
         }
 
-        Class activity = null;
-        try {
-            activity = Class.forName(activityToOpen);
-        } catch (ClassNotFoundException e) {
-            e.printStackTrace();
-        }
+        return notificationText;
+    }
 
+    private Intent getOpenChatIntent(Message message, Class activity) {
         Intent intent = new Intent(context, activity);
         intent.putExtra(key_String, message.getKeyString());
         intent.putExtra(group_Id, message.getGroupId());
@@ -457,6 +454,92 @@ public class NotificationService {
         intent.putExtra(sent_from_notification, true);
         intent.putExtra("sms_body", "text");
         intent.setType(android_dir);
+        return intent;
+    }
+
+    private boolean isNormalGroup(Channel channel) {
+        return channel != null && !(Channel.GroupType.GROUPOFTWO.getValue().equals(channel.getType()) || Channel.GroupType.SUPPORT_GROUP.getValue().equals(channel.getType()));
+    }
+
+    private CharSequence getContentText(Channel channel, Contact displayNameContact, String notificationText) {
+        if (isNormalGroup(channel) && displayNameContact != null) {
+            return buildContentTextWithDisplayName(displayNameContact.getDisplayName(), notificationText);
+        }
+        return getSpannedText(notificationText);
+    }
+
+    private Bitmap getLargeIcon(Channel channel, Bitmap notificationIconBitmap) {
+        if (settingsSharedPreference.isShowAppIconInNotification()) {
+            return BitmapFactory.decodeResource(context.getResources(), iconResourceId);
+        }
+        if (notificationIconBitmap != null) {
+            return notificationIconBitmap;
+        }
+        String defaultImage = isNormalGroup(channel) ? settingsSharedPreference.getDefaultChannelImage() : settingsSharedPreference.getDefaultContactImage();
+        return BitmapFactory.decodeResource(context.getResources(), context.getResources().getIdentifier(defaultImage, "drawable", context.getPackageName()));
+    }
+
+    private Uri getAllowedSound() {
+        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager == null || !NotificationManagerCompat.from(context).areNotificationsEnabled()
+                || notificationManager.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL) {
+            return null;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel notificationChannel = notificationManager.getNotificationChannel(notificationChannels.getDefaultChannelId(false));
+            return notificationChannel != null && notificationChannel.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT ? notificationChannel.getSound() : null;
+        }
+        return TextUtils.isEmpty(notificationFilePath) ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) : Uri.parse(notificationFilePath);
+    }
+
+    public boolean showInAppBanner(Contact contact, Channel channel, Message message, int index, Runnable onNotShown) {
+        InAppBannerHandler bannerHandler = inAppBannerHandler;
+        if (bannerHandler == null || KmAppStateTracker.getResumedActivity() == null
+                || muteNotifications(index)) {
+            return false;
+        }
+        try {
+            if (!bannerHandler.isBannerEnabled()) {
+                return false;
+            }
+            NotificationInfo notificationInfo = getNotificationInfo(contact, channel, message);
+            if (notificationInfo == null) {
+                return false;
+            }
+            InAppBannerHandler.BannerContent content = new InAppBannerHandler.BannerContent();
+            content.title = notificationInfo.title;
+            content.text = getContentText(channel, notificationInfo.displayNameContact, getNotificationText(message));
+            content.smallIconResourceId = notificationInfo.smallIconResourceId;
+            content.iconColorResourceId = notificationInfo.notificationIconColor;
+            content.largeIcon = getLargeIcon(channel, notificationInfo.notificationIconBitmap);
+            content.sound = getAllowedSound();
+            content.openChatIntent = getOpenChatIntent(message, Class.forName(activityToOpen));
+            bannerHandler.showBanner(content, onNotShown);
+            return true;
+        } catch (Exception e) {
+            Utils.printLog(context, TAG, "Unable to show in-app banner: " + e);
+            return false;
+        }
+    }
+
+    public void notifyUserForNormalMessage(Contact contact, Channel channel, Message message, int index) {
+        NotificationInfo notificationInfo = getNotificationInfo(contact, channel, message);
+        if(notificationInfo == null) {
+            return;
+        }
+        Bitmap notificationIconBitmap = notificationInfo.notificationIconBitmap;
+        Contact displayNameContact = notificationInfo.displayNameContact;
+
+        String notificationText = getNotificationText(message);
+
+        Class activity = null;
+        try {
+            activity = Class.forName(activityToOpen);
+        } catch (ClassNotFoundException e) {
+            e.printStackTrace();
+        }
+
+        Intent intent = getOpenChatIntent(message, activity);
 
         PendingIntent pendingIntent = null;
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
@@ -475,12 +558,12 @@ public class NotificationService {
         NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context, notificationChannels.getDefaultChannelId(muteNotifications(index)));
 
         mBuilder.setSmallIcon(notificationInfo.smallIconResourceId)
-                .setLargeIcon(SettingsSharedPreference.getInstance(context).isShowAppIconInNotification() ? BitmapFactory.decodeResource(context.getResources(), iconResourceId) : notificationIconBitmap != null ? notificationIconBitmap : BitmapFactory.decodeResource(context.getResources(), context.getResources().getIdentifier(channel != null && !(Channel.GroupType.GROUPOFTWO.getValue().equals(channel.getType()) || Channel.GroupType.SUPPORT_GROUP.getValue().equals(channel.getType())) ? settingsSharedPreference.getDefaultChannelImage() : settingsSharedPreference.getDefaultContactImage(), "drawable", context.getPackageName())))
+                .setLargeIcon(getLargeIcon(channel, notificationIconBitmap))
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(muteNotifications(index) ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_MAX)
                 .setWhen(System.currentTimeMillis())
                 .setContentTitle(notificationInfo.title)
-                .setContentText(channel != null && !(Channel.GroupType.GROUPOFTWO.getValue().equals(channel.getType()) || Channel.GroupType.SUPPORT_GROUP.getValue().equals(channel.getType())) ? (displayNameContact != null ? buildContentTextWithDisplayName(displayNameContact.getDisplayName(), notificationText) : getSpannedText(notificationText)) : getSpannedText(notificationText));
+                .setContentText(getContentText(channel, displayNameContact, notificationText));
 
         if(notificationInfo.notificationIconColor != null)
             mBuilder.setColor(ContextCompat.getColor(context,notificationInfo.notificationIconColor));

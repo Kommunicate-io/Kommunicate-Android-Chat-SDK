@@ -138,4 +138,11 @@
     <color name="km_home_tab_label">#3C3C48</color>
     <color name="km_home_tab_label_dark">#CAC4D0</color>
 
+    <color name="km_in_app_banner_background_light">#FFFFFF</color>
+    <color name="km_in_app_banner_background_dark">#1E1E1E</color>
+    <color name="km_in_app_banner_title_on_light">#000000</color>
+    <color name="km_in_app_banner_title_on_dark">#FFFFFF</color>
+    <color name="km_in_app_banner_content_on_light">#555555</color>
+    <color name="km_in_app_banner_content_on_dark">#CCCCCC</color>
+
 </resources>

@@ -2,4 +2,6 @@
 <resources  xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="MissingTranslation">
     <string name="enter_message_hint">اكتب رسالة</string>
+    <string name="km_in_app_banner_time">• الآن</string>
+    <string name="km_in_app_banner_expand">توسيع الرسالة أو طيها</string>
 </resources>

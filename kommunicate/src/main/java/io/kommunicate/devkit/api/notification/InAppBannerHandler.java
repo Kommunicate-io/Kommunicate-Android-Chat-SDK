@@ -12,6 +12,8 @@ public interface InAppBannerHandler {
 
     void showBanner(BannerContent content, Runnable onNotShown);
 
+    void dismissBanner();
+
     class BannerContent {
         public CharSequence title;
         public CharSequence text;

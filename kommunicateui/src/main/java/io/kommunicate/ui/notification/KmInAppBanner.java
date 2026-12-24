@@ -34,10 +34,12 @@ import java.util.List;
 import io.kommunicate.commons.commons.core.utils.Utils;
 import io.kommunicate.commons.file.FileUtils;
 import io.kommunicate.commons.json.GsonUtils;
+import io.kommunicate.devkit.api.account.user.MobiComUserPreference;
 import io.kommunicate.devkit.api.notification.InAppBannerHandler;
 import io.kommunicate.ui.CustomizationSettings;
 import io.kommunicate.ui.R;
 import io.kommunicate.ui.utils.InsetHelper;
+import io.kommunicate.utils.KmAppSettingPreferences;
 import io.kommunicate.utils.KmAppStateTracker;
 
 public class KmInAppBanner implements InAppBannerHandler {
@@ -70,6 +72,9 @@ public class KmInAppBanner implements InAppBannerHandler {
             try {
                 Activity activity = KmAppStateTracker.getResumedActivity();
                 if (colors != null && activity != null && !activity.isFinishing()) {
+                    if (!KmAppSettingPreferences.isInAppNotificationEnable() || !MobiComUserPreference.getInstance(context).isLoggedIn()) {
+                        return;
+                    }
                     show(activity, content, colors);
                     playSound(content.sound);
                     return;
@@ -80,6 +85,12 @@ public class KmInAppBanner implements InAppBannerHandler {
             }
             new Thread(onNotShown).start();
         });
+    }
+
+    @Override
+    public void dismissBanner() {
+        mainHandler.removeCallbacksAndMessages(null);
+        mainHandler.post(hideBanner);
     }
 
     private BannerColors loadColors() {
@@ -220,9 +231,6 @@ public class KmInAppBanner implements InAppBannerHandler {
             return;
         }
         try {
-            if (ringtone != null) {
-                ringtone.stop();
-            }
             ringtone = RingtoneManager.getRingtone(context, sound);
             if (ringtone != null) {
                 ringtone.setAudioAttributes(new AudioAttributes.Builder()
@@ -251,6 +259,10 @@ public class KmInAppBanner implements InAppBannerHandler {
             ((ViewGroup) bannerView.getParent()).removeView(bannerView);
         }
         bannerView = null;
+        if (ringtone != null) {
+            ringtone.stop();
+            ringtone = null;
+        }
     }
 
     private static class BannerColors {

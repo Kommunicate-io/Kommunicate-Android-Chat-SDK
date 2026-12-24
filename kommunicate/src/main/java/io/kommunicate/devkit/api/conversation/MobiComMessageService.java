@@ -248,7 +248,7 @@ public class MobiComMessageService {
                     }
                     BroadcastService.sendMessageUpdateBroadcast(context, BroadcastService.INTENT_ACTIONS.SYNC_MESSAGE.toString(), message);
                     Contact contact = new ContactDatabase(context).getContactById(message.getTo());
-                    if (contact != null && !contact.isNotificationMuted() && !isAlreadyStored) {
+                    if (showNotification && contact != null && !contact.isNotificationMuted() && !isAlreadyStored) {
                         sendNotification(message, index);
                     }
                 }

@@ -78,6 +78,7 @@
         android:id="@+id/km_in_app_banner_expand"
         android:layout_width="56dp"
         android:layout_height="48dp"
+        android:focusable="true"
         android:contentDescription="@string/km_in_app_banner_expand">
 
         <ImageView

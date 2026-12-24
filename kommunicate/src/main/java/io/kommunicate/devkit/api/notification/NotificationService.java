@@ -479,23 +479,38 @@ public class NotificationService {
         return BitmapFactory.decodeResource(context.getResources(), context.getResources().getIdentifier(defaultImage, "drawable", context.getPackageName()));
     }
 
-    private Uri getAllowedSound() {
+    private boolean canShowHeadsUpNotification() {
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (notificationManager == null || !NotificationManagerCompat.from(context).areNotificationsEnabled()
                 || notificationManager.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL) {
-            return null;
+            return false;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel notificationChannel = notificationManager.getNotificationChannel(notificationChannels.getDefaultChannelId(false));
-            return notificationChannel != null && notificationChannel.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT ? notificationChannel.getSound() : null;
+            return notificationChannel != null && notificationChannel.getImportance() >= NotificationManager.IMPORTANCE_HIGH;
+        }
+        return true;
+    }
+
+    private Uri getNotificationSound() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            return notificationManager.getNotificationChannel(notificationChannels.getDefaultChannelId(false)).getSound();
         }
         return TextUtils.isEmpty(notificationFilePath) ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) : Uri.parse(notificationFilePath);
+    }
+
+    public static void dismissInAppBanner() {
+        InAppBannerHandler bannerHandler = inAppBannerHandler;
+        if (bannerHandler != null) {
+            bannerHandler.dismissBanner();
+        }
     }
 
     public boolean showInAppBanner(Contact contact, Channel channel, Message message, int index, Runnable onNotShown) {
         InAppBannerHandler bannerHandler = inAppBannerHandler;
         if (bannerHandler == null || KmAppStateTracker.getResumedActivity() == null
-                || muteNotifications(index)) {
+                || muteNotifications(index) || !canShowHeadsUpNotification()) {
             return false;
         }
         try {
@@ -512,7 +527,7 @@ public class NotificationService {
             content.smallIconResourceId = notificationInfo.smallIconResourceId;
             content.iconColorResourceId = notificationInfo.notificationIconColor;
             content.largeIcon = getLargeIcon(channel, notificationInfo.notificationIconBitmap);
-            content.sound = getAllowedSound();
+            content.sound = getNotificationSound();
             content.openChatIntent = getOpenChatIntent(message, Class.forName(activityToOpen));
             bannerHandler.showBanner(content, onNotShown);
             return true;

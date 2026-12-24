@@ -182,10 +182,15 @@ public class BroadcastService {
                 if (message.getConversationId() != null) {
                     ConversationService.getInstance(context).getConversation(message.getConversationId());
                 }
-                if (SettingsSharedPreference.getInstance(context).isNotificationStacking()) {
-                    notificationService.notifyUser(contact, channel, message, index);
-                } else {
-                    notificationService.notifyUserForNormalMessage(contact, channel, message, index);
+                Runnable showSystemNotification = () -> {
+                    if (SettingsSharedPreference.getInstance(context).isNotificationStacking()) {
+                        notificationService.notifyUser(contact, channel, message, index);
+                    } else {
+                        notificationService.notifyUserForNormalMessage(contact, channel, message, index);
+                    }
+                };
+                if (!notificationService.showInAppBanner(contact, channel, message, index, showSystemNotification)) {
+                    showSystemNotification.run();
                 }
             }
         }

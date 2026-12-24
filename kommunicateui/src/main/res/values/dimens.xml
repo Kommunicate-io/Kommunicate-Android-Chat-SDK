@@ -25,4 +25,7 @@
     <dimen name="activity_horizontal_margin">16dp</dimen>
     <dimen name="padding_bottom_icons">10dp</dimen>
     <dimen name="km_prechat_field_corner_radius">12dp</dimen>
+    <dimen name="km_in_app_banner_corner_radius">28dp</dimen>
+    <dimen name="km_in_app_banner_photo_corner_radius">6dp</dimen>
+    <dimen name="km_in_app_banner_icon_padding">4dp</dimen>
 </resources>

@@ -331,4 +331,6 @@
     <string name="km_preview_message_hint">अपना संदेश लिखें...</string>
     <string name="km_attachment_remove">अटैचमेंट हटाएं</string>
     <string name="km_attachment_file_type">%1$s फ़ाइल</string>
+    <string name="km_in_app_banner_time">• अभी</string>
+    <string name="km_in_app_banner_expand">संदेश को बड़ा या छोटा करें</string>
 </resources>

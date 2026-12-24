@@ -9,6 +9,7 @@ import android.text.TextUtils;
 import io.kommunicate.devkit.UserUpdateModel;
 import io.kommunicate.devkit.KommunicateSettings;
 import io.kommunicate.devkit.api.notification.NotificationChannels;
+import io.kommunicate.devkit.api.notification.NotificationService;
 import io.kommunicate.devkit.channel.service.ChannelService;
 import io.kommunicate.devkit.exception.KommunicateException;
 import io.kommunicate.commons.AppSpecificSettings;
@@ -158,6 +159,7 @@ public class UserClientService extends MobiComKitClientService {
         String url = mobiComUserPreference.getUrl();
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.cancelAll();
+        NotificationService.dismissInAppBanner();
         mobiComUserPreference.clearAll();
         ChannelService.clearInstance();
         MessageDatabaseService.recentlyAddedMessage.clear();
@@ -196,6 +198,7 @@ public class UserClientService extends MobiComKitClientService {
         }
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.cancelAll();
+        NotificationService.dismissInAppBanner();
         mobiComUserPreference.clearAll();
         AppSpecificSettings.getInstance(context).clearAll();
         MessageDatabaseService.recentlyAddedMessage.clear();

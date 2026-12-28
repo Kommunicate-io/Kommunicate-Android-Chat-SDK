@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.Timer;
 
 import io.kommunicate.utils.KmAppSettingPreferences;
+import io.kommunicate.utils.KmAppStateTracker;
 
 /**
  * Created by devashish on 24/3/15.
@@ -145,7 +146,7 @@ public class MobiComMessageService {
         }
 
         if (message.getType().equals(Message.MessageType.MT_INBOX.getValue())) {
-            addMTMessage(message, index, KmAppSettingPreferences.isInAppNotificationEnable());
+            addMTMessage(message, index, shouldShowNotification(false));
         } else if (message.getType().equals(Message.MessageType.MT_OUTBOX.getValue())) {
             BroadcastService.sendMessageUpdateBroadcast(context, BroadcastService.INTENT_ACTIONS.SYNC_MESSAGE.toString(), message);
             messageDatabaseService.createMessage(message);
@@ -179,6 +180,13 @@ public class MobiComMessageService {
             }
         }
         return message;
+    }
+
+    private boolean shouldShowNotification(boolean isFromFirebase) {
+        if (!KmAppStateTracker.isRegistered()) {
+            return isFromFirebase || KmAppSettingPreferences.isInAppNotificationEnable();
+        }
+        return !KmAppStateTracker.isAppInForeground() || KmAppSettingPreferences.isInAppNotificationEnable();
     }
 
     public Contact addMTMessage(Message message, int index, boolean showNotification) {
@@ -240,7 +248,7 @@ public class MobiComMessageService {
                     }
                     BroadcastService.sendMessageUpdateBroadcast(context, BroadcastService.INTENT_ACTIONS.SYNC_MESSAGE.toString(), message);
                     Contact contact = new ContactDatabase(context).getContactById(message.getTo());
-                    if (contact != null && !contact.isNotificationMuted() && !isAlreadyStored) {
+                    if (showNotification && contact != null && !contact.isNotificationMuted() && !isAlreadyStored) {
                         sendNotification(message, index);
                     }
                 }
@@ -612,7 +620,7 @@ public class MobiComMessageService {
             e.printStackTrace();
         }
         if (message.getType().equals(Message.MessageType.MT_INBOX.getValue())) {
-            addMTMessage(message, 0, true);
+            addMTMessage(message, 0, shouldShowNotification(true));
             MobiComUserPreference.getInstance(context).setLastSyncTime(String.valueOf(message.getCreatedAtTime()));
         }
         if (baseContactService.isContactPresent(message.getContactIds())) {

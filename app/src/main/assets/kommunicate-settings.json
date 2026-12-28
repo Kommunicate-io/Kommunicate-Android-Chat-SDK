@@ -87,6 +87,9 @@
   "toolbarColor": "",
   "statusBarColor": "",
   "richMessageThemeColor": "",
+  "inAppNotificationBackgroundColor": "",
+  "inAppNotificationTitleColor": "",
+  "inAppNotificationContentColor": "",
   "restrictMessageTypingWithBots": false,
   "useDarkMode": false,
   "whatsNewList": [

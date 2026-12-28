@@ -137,6 +137,9 @@ public class CustomizationSettings extends JsonMarker {
     private Object toolbarColor = "";
     private Object statusBarColor = "";
     private Object richMessageThemeColor = "";
+    private Object inAppNotificationBackgroundColor = "";
+    private Object inAppNotificationTitleColor = "";
+    private Object inAppNotificationContentColor = "";
     private Map<String, Boolean> attachmentOptions;
     private KmSpeechSetting textToSpeech;
     private KmSpeechSetting speechToText;
@@ -790,6 +793,18 @@ public class CustomizationSettings extends JsonMarker {
 
     public List<String> getRichMessageThemeColor() {
         return getColorList(richMessageThemeColor);
+    }
+
+    public List<String> getInAppNotificationBackgroundColor() {
+        return getColorList(inAppNotificationBackgroundColor);
+    }
+
+    public List<String> getInAppNotificationTitleColor() {
+        return getColorList(inAppNotificationTitleColor);
+    }
+
+    public List<String> getInAppNotificationContentColor() {
+        return getColorList(inAppNotificationContentColor);
     }
 
     public boolean isRestrictMessageTypingWithBots() {

@@ -1,69 +1,34 @@
 package io.kommunicate.ui.kommunicate.views
 
 import android.content.Context
-import android.graphics.Color
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import io.kommunicate.ui.CustomizationSettings
-import io.kommunicate.ui.DashedLineView
 import io.kommunicate.ui.R
 
-class KmInQueueView : LinearLayout {
-    private var awayMessage: String? = null
-    private lateinit var rootLinearLayout: LinearLayout
-    lateinit var awayMessageTv: TextView
-        private set
-    private lateinit var dashedLineView: DashedLineView
+class KmInQueueView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : LinearLayout(context, attrs, defStyleAttr) {
 
-    private fun inflateView(context: Context): LinearLayout {
-        val layoutInflater = LayoutInflater.from(context)
-        rootLinearLayout = layoutInflater.inflate(R.layout.km_away_layout, this, true) as LinearLayout
-        return rootLinearLayout as LinearLayout
-    }
+    val awayMessageTv: TextView
 
-    constructor(context: Context) : super(context) {
-        init(inflateView(context))
-    }
-
-    constructor(context: Context, attrs: AttributeSet?) : super(context, attrs) {
-        init(inflateView(context))
-    }
-
-    constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int) : super(
-        context,
-        attrs,
-        defStyleAttr
-    ) {
-        init(inflateView(context))
-    }
-
-    private fun init(view: View) {
-        awayMessageTv = view.findViewById(R.id.awayMessageTV)
-        dashedLineView = view.findViewById(R.id.awayMessageDivider)
+    init {
+        LayoutInflater.from(context).inflate(R.layout.km_in_queue_layout, this, true)
+        awayMessageTv = findViewById(R.id.km_in_queue_message)
     }
 
     fun setupInQueueMessage(rank: Int) {
-        if (rank != 0) {
-            awayMessage = context.getString(R.string.in_queue_position, rank.toString())
-            handleAwayMessage(true)
-        } else {
-            handleAwayMessage(false)
-        }
-    }
-
-    private fun handleAwayMessage(show: Boolean) {
-        awayMessage?.let {
-            awayMessageTv.text = it
-            awayMessageTv.visibility = if (show) VISIBLE else GONE
-            dashedLineView.visibility = if (show) VISIBLE else GONE
-        }
+        awayMessageTv.text = if (rank != 0) context.getString(R.string.in_queue_position, rank.toString()) else null
+        visibility = if (rank != 0) VISIBLE else GONE
     }
 
     fun setupTheme(isDarkModeEnabled: Boolean, customizationSettings: CustomizationSettings) {
-        setBackgroundColor(if (isDarkModeEnabled) resources.getColor(R.color.dark_mode_default) else Color.WHITE)
-        awayMessageTv.setTextColor(Color.parseColor(if (isDarkModeEnabled) customizationSettings.awayMessageTextColor[1] else customizationSettings.awayMessageTextColor[0]))
+        setBackgroundColor(ContextCompat.getColor(context, if (isDarkModeEnabled) R.color.km_in_queue_background_dark else R.color.km_in_queue_background))
+        awayMessageTv.setTextColor(ContextCompat.getColor(context, if (isDarkModeEnabled) R.color.km_in_queue_text_dark else R.color.km_in_queue_text))
     }
 }

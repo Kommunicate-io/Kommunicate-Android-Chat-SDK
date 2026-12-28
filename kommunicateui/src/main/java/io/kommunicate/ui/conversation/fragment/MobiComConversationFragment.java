@@ -618,9 +618,7 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
         kmAwayView.setupTheme(isDarkModeEnabled, customizationSettings);
         kmInQueueView.setupTheme(isDarkModeEnabled, customizationSettings);
         kmAwayView.setBackgroundColor(isDarkModeEnabled ? getResources().getColor(R.color.dark_mode_default) : Color.WHITE);
-        kmInQueueView.setBackgroundColor(isDarkModeEnabled ? getResources().getColor(R.color.dark_mode_default) : Color.WHITE);
         kmAwayView.getAwayMessageTv().setTextColor(Color.parseColor(isDarkModeEnabled ? customizationSettings.getAwayMessageTextColor().get(1) : customizationSettings.getAwayMessageTextColor().get(0)));
-        kmInQueueView.getAwayMessageTv().setTextColor(Color.parseColor(isDarkModeEnabled ? customizationSettings.getAwayMessageTextColor().get(1) : customizationSettings.getAwayMessageTextColor().get(0)));
 
         individualMessageSendLayout.setBackgroundColor(themeHelper.parseColorWithDefault(
                 customizationSettings.getMessageEditTextBackgroundColor().get(isDarkModeEnabled ? 1 : 0), currentModeColor
@@ -4437,6 +4435,10 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
     }
 
     private void updateWaitingStatus() {
+        if (customizationSettings.isAgentApp()) {
+            kmInQueueView.setVisibility(GONE);
+            return;
+        }
         if (channel != null && channel.getKmStatus() == Channel.IN_QUEUE_CONVERSATION) {
             final Long teamId = parseLongOrNull(channel.getTeamId());
             final Long clientGroupId = parseLongOrNull(channel.getClientGroupId());

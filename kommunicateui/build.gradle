@@ -15,7 +15,7 @@ android {
         targetSdkVersion 36
         minSdkVersion 23
         versionCode 1
-        versionName "2.17.0"
+        versionName "2.17.1"
         consumerProguardFiles 'proguard-rules.txt'
         vectorDrawables.useSupportLibrary = true
         buildConfigField "String", "KOMMUNICATE_UI_VERSION", "\"" + versionName + "\""

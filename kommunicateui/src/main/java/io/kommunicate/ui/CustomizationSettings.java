@@ -1,6 +1,7 @@
 package io.kommunicate.ui;
 
 import io.kommunicate.ui.conversation.MobicomMessageTemplate;
+import io.kommunicate.ui.conversation.home.KmWhatsNewItem;
 import io.kommunicate.ui.kommunicate.models.KmFontModel;
 import io.kommunicate.commons.json.JsonMarker;
 
@@ -132,9 +133,13 @@ public class CustomizationSettings extends JsonMarker {
     private KmFontModel fontModel;
     private boolean isFaqOptionEnabled = false;
     private boolean[] enableFaqOption = {true, false};
+    private List<KmWhatsNewItem> whatsNewList;
     private Object toolbarColor = "";
     private Object statusBarColor = "";
     private Object richMessageThemeColor = "";
+    private Object inAppNotificationBackgroundColor = "";
+    private Object inAppNotificationTitleColor = "";
+    private Object inAppNotificationContentColor = "";
     private Map<String, Boolean> attachmentOptions;
     private KmSpeechSetting textToSpeech;
     private KmSpeechSetting speechToText;
@@ -730,6 +735,14 @@ public class CustomizationSettings extends JsonMarker {
         return fontModel;
     }
 
+    /**
+     * Cards of the News tab. Without "whatsNewList" in the settings file the default cards are shown;
+     * an empty list shows none.
+     */
+    public List<KmWhatsNewItem> getWhatsNewList() {
+        return whatsNewList != null ? whatsNewList : KmWhatsNewItem.DEFAULT_LIST;
+    }
+
     public boolean isFaqOptionEnabled() {
         return isFaqOptionEnabled;
     }
@@ -780,6 +793,18 @@ public class CustomizationSettings extends JsonMarker {
 
     public List<String> getRichMessageThemeColor() {
         return getColorList(richMessageThemeColor);
+    }
+
+    public List<String> getInAppNotificationBackgroundColor() {
+        return getColorList(inAppNotificationBackgroundColor);
+    }
+
+    public List<String> getInAppNotificationTitleColor() {
+        return getColorList(inAppNotificationTitleColor);
+    }
+
+    public List<String> getInAppNotificationContentColor() {
+        return getColorList(inAppNotificationContentColor);
     }
 
     public boolean isRestrictMessageTypingWithBots() {

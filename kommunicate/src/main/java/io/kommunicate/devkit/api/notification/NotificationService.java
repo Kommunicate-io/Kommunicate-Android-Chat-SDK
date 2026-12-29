@@ -1,6 +1,8 @@
 package io.kommunicate.devkit.api.notification;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -9,10 +11,12 @@ import android.graphics.BitmapFactory;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.Person;
 import androidx.core.content.ContextCompat;
 
 import java.io.InputStream;
@@ -37,6 +41,7 @@ import io.kommunicate.devkit.api.conversation.database.MessageDatabaseService;
 import io.kommunicate.devkit.channel.service.ChannelService;
 import io.kommunicate.devkit.contact.AppContactService;
 import io.kommunicate.devkit.listners.ConstantsHandler;
+import io.kommunicate.utils.KmAppStateTracker;
 import io.noties.markwon.Markwon;
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin;
 import io.noties.markwon.html.HtmlPlugin;
@@ -53,6 +58,7 @@ import static io.kommunicate.devkit.api.notification.VideoCallNotificationHelper
 public class NotificationService {
     public static final String NOTIFICATION_TEXT_NOT_AVAILABLE = "You received a message";
     public static final int NOTIFICATION_ID = 1000;
+    private static final int MAX_NOTIFICATION_MESSAGES = 6;
     private static final String TAG = "NotificationService";
     private static final String NOTIFICATION_SMALL_ICON_METADATA = "io.kommunicate.devkit.notification.smallIcon";
     private static final String NOTIFICATION_SMALL_ICON_COLOR = "io.kommunicate.devkit.notification.iconColor";
@@ -85,6 +91,7 @@ public class NotificationService {
     private static final String take_Order = "takeOrder";
     private static final String ACTIVITY_OPEN = "activity.open.on.notification";
     private Markwon markwon;
+    private static volatile InAppBannerHandler inAppBannerHandler;
 
     public NotificationService(int iconResourceID, Context context, int wearable_action_label, int wearable_action_title, int wearable_send_icon) {
         this.context = context;
@@ -109,6 +116,10 @@ public class NotificationService {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             notificationChannels.prepareNotificationChannels();
         }
+    }
+
+    public static void setInAppBannerHandler(InAppBannerHandler handler) {
+        inAppBannerHandler = handler;
     }
 
     public void notifyUser(Contact contact, Channel channel, Message message, int index) {
@@ -395,15 +406,8 @@ public class NotificationService {
         return notificationInfo;
     }
 
-    public void notifyUserForNormalMessage(Contact contact, Channel channel, Message message, int index) {
+    private String getNotificationText(Message message) {
         String notificationText;
-        NotificationInfo notificationInfo = getNotificationInfo(contact, channel, message);
-        if(notificationInfo == null) {
-            return;
-        }
-        Bitmap notificationIconBitmap = notificationInfo.notificationIconBitmap;
-        Contact displayNameContact = notificationInfo.displayNameContact;
-
         if (message.getContentType() == Message.ContentType.LOCATION.getValue()) {
             notificationText = getText(0);
         } else if (message.getContentType() == Message.ContentType.AUDIO_MSG.getValue()) {
@@ -434,13 +438,10 @@ public class NotificationService {
             notificationText = NOTIFICATION_TEXT_NOT_AVAILABLE;
         }
 
-        Class activity = null;
-        try {
-            activity = Class.forName(activityToOpen);
-        } catch (ClassNotFoundException e) {
-            e.printStackTrace();
-        }
+        return notificationText;
+    }
 
+    private Intent getOpenChatIntent(Message message, Class activity) {
         Intent intent = new Intent(context, activity);
         intent.putExtra(key_String, message.getKeyString());
         intent.putExtra(group_Id, message.getGroupId());
@@ -453,6 +454,107 @@ public class NotificationService {
         intent.putExtra(sent_from_notification, true);
         intent.putExtra("sms_body", "text");
         intent.setType(android_dir);
+        return intent;
+    }
+
+    private boolean isNormalGroup(Channel channel) {
+        return channel != null && !(Channel.GroupType.GROUPOFTWO.getValue().equals(channel.getType()) || Channel.GroupType.SUPPORT_GROUP.getValue().equals(channel.getType()));
+    }
+
+    private CharSequence getContentText(Channel channel, Contact displayNameContact, String notificationText) {
+        if (isNormalGroup(channel) && displayNameContact != null) {
+            return buildContentTextWithDisplayName(displayNameContact.getDisplayName(), notificationText);
+        }
+        return getSpannedText(notificationText);
+    }
+
+    private Bitmap getLargeIcon(Channel channel, Bitmap notificationIconBitmap) {
+        if (settingsSharedPreference.isShowAppIconInNotification()) {
+            return BitmapFactory.decodeResource(context.getResources(), iconResourceId);
+        }
+        if (notificationIconBitmap != null) {
+            return notificationIconBitmap;
+        }
+        String defaultImage = isNormalGroup(channel) ? settingsSharedPreference.getDefaultChannelImage() : settingsSharedPreference.getDefaultContactImage();
+        return BitmapFactory.decodeResource(context.getResources(), context.getResources().getIdentifier(defaultImage, "drawable", context.getPackageName()));
+    }
+
+    private boolean canShowHeadsUpNotification() {
+        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager == null || !NotificationManagerCompat.from(context).areNotificationsEnabled()
+                || notificationManager.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel notificationChannel = notificationManager.getNotificationChannel(notificationChannels.getDefaultChannelId(false));
+            return notificationChannel != null && notificationChannel.getImportance() >= NotificationManager.IMPORTANCE_HIGH;
+        }
+        return true;
+    }
+
+    private Uri getNotificationSound() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            return notificationManager.getNotificationChannel(notificationChannels.getDefaultChannelId(false)).getSound();
+        }
+        return TextUtils.isEmpty(notificationFilePath) ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) : Uri.parse(notificationFilePath);
+    }
+
+    public static void dismissInAppBanner() {
+        InAppBannerHandler bannerHandler = inAppBannerHandler;
+        if (bannerHandler != null) {
+            bannerHandler.dismissBanner();
+        }
+    }
+
+    public boolean showInAppBanner(Contact contact, Channel channel, Message message, int index, Runnable onNotShown) {
+        InAppBannerHandler bannerHandler = inAppBannerHandler;
+        if (bannerHandler == null || KmAppStateTracker.getResumedActivity() == null
+                || muteNotifications(index) || !canShowHeadsUpNotification()) {
+            return false;
+        }
+        try {
+            if (!bannerHandler.isBannerEnabled()) {
+                return false;
+            }
+            NotificationInfo notificationInfo = getNotificationInfo(contact, channel, message);
+            if (notificationInfo == null) {
+                return false;
+            }
+            InAppBannerHandler.BannerContent content = new InAppBannerHandler.BannerContent();
+            content.title = notificationInfo.title;
+            content.text = getContentText(channel, notificationInfo.displayNameContact, getNotificationText(message));
+            content.smallIconResourceId = notificationInfo.smallIconResourceId;
+            content.iconColorResourceId = notificationInfo.notificationIconColor;
+            content.largeIcon = getLargeIcon(channel, notificationInfo.notificationIconBitmap);
+            content.sound = getNotificationSound();
+            content.openChatIntent = getOpenChatIntent(message, Class.forName(activityToOpen));
+            bannerHandler.showBanner(content, onNotShown);
+            return true;
+        } catch (Exception e) {
+            Utils.printLog(context, TAG, "Unable to show in-app banner: " + e);
+            return false;
+        }
+    }
+
+    public void notifyUserForNormalMessage(Contact contact, Channel channel, Message message, int index) {
+        NotificationInfo notificationInfo = getNotificationInfo(contact, channel, message);
+        if(notificationInfo == null) {
+            return;
+        }
+        Bitmap notificationIconBitmap = notificationInfo.notificationIconBitmap;
+        Contact displayNameContact = notificationInfo.displayNameContact;
+
+        String notificationText = getNotificationText(message);
+
+        Class activity = null;
+        try {
+            activity = Class.forName(activityToOpen);
+        } catch (ClassNotFoundException e) {
+            e.printStackTrace();
+        }
+
+        Intent intent = getOpenChatIntent(message, activity);
 
         PendingIntent pendingIntent = null;
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
@@ -471,12 +573,12 @@ public class NotificationService {
         NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(context, notificationChannels.getDefaultChannelId(muteNotifications(index)));
 
         mBuilder.setSmallIcon(notificationInfo.smallIconResourceId)
-                .setLargeIcon(SettingsSharedPreference.getInstance(context).isShowAppIconInNotification() ? BitmapFactory.decodeResource(context.getResources(), iconResourceId) : notificationIconBitmap != null ? notificationIconBitmap : BitmapFactory.decodeResource(context.getResources(), context.getResources().getIdentifier(channel != null && !(Channel.GroupType.GROUPOFTWO.getValue().equals(channel.getType()) || Channel.GroupType.SUPPORT_GROUP.getValue().equals(channel.getType())) ? settingsSharedPreference.getDefaultChannelImage() : settingsSharedPreference.getDefaultContactImage(), "drawable", context.getPackageName())))
+                .setLargeIcon(getLargeIcon(channel, notificationIconBitmap))
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(muteNotifications(index) ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_MAX)
                 .setWhen(System.currentTimeMillis())
                 .setContentTitle(notificationInfo.title)
-                .setContentText(channel != null && !(Channel.GroupType.GROUPOFTWO.getValue().equals(channel.getType()) || Channel.GroupType.SUPPORT_GROUP.getValue().equals(channel.getType())) ? (displayNameContact != null ? buildContentTextWithDisplayName(displayNameContact.getDisplayName(), notificationText) : getSpannedText(notificationText)) : getSpannedText(notificationText));
+                .setContentText(getContentText(channel, displayNameContact, notificationText));
 
         if(notificationInfo.notificationIconColor != null)
             mBuilder.setColor(ContextCompat.getColor(context,notificationInfo.notificationIconColor));
@@ -492,7 +594,19 @@ public class NotificationService {
         if (!muteNotifications(index)) {
             mBuilder.setSound(TextUtils.isEmpty(notificationFilePath) ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) : Uri.parse(notificationFilePath));
         }
-        if (message.hasAttachment()) {
+        int notificationId = message.getGroupId() != null ? String.valueOf(message.getGroupId()).hashCode() : message.getContactIds().hashCode();
+        if (settingsSharedPreference.isNotificationReplyEnabled()) {
+            Contact sender = appContactService.getContactById(message.getTo());
+            Person senderPerson = new Person.Builder().setName(sender != null ? sender.getDisplayName() : notificationInfo.title).build();
+            NotificationCompat.MessagingStyle messagingStyle = addToMessagingStyle(getActiveNotification(notificationId),
+                    new NotificationCompat.MessagingStyle.Message(getSpannedText(notificationText), System.currentTimeMillis(), senderPerson),
+                    getUnreadCount(message, contact));
+            if (channel != null && !(Channel.GroupType.GROUPOFTWO.getValue().equals(channel.getType()) || Channel.GroupType.SUPPORT_GROUP.getValue().equals(channel.getType()))) {
+                messagingStyle.setConversationTitle(notificationInfo.title).setGroupConversation(true);
+            }
+            mBuilder.setStyle(messagingStyle);
+            NotificationActionReceiver.addActions(context, mBuilder, message, notificationId);
+        } else if (message.hasAttachment()) {
             try {
                 FileMeta fileMeta = message.getFileMetas();
                 HttpURLConnection httpConn = null;
@@ -506,7 +620,7 @@ public class NotificationService {
         }
         WearableNotificationWithVoice notificationWithVoice =
                 new WearableNotificationWithVoice(mBuilder, wearable_action_title,
-                        wearable_action_label, wearable_send_icon, message.getGroupId() != null ? String.valueOf(message.getGroupId()).hashCode() : message.getContactIds().hashCode());
+                        wearable_action_label, wearable_send_icon, notificationId);
         notificationWithVoice.setCurrentContext(context);
         notificationWithVoice.setPendingIntent(pendingIntent);
 
@@ -606,6 +720,43 @@ public class NotificationService {
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT);
         NotificationManagerCompat notificationManager = NotificationManagerCompat.from(context);
         notificationManager.notify(123, builder.build());
+    }
+
+    private Notification getActiveNotification(int notificationId) {
+        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager == null) {
+            return null;
+        }
+        for (StatusBarNotification statusBarNotification : notificationManager.getActiveNotifications()) {
+            if (statusBarNotification.getId() == notificationId) {
+                return statusBarNotification.getNotification();
+            }
+        }
+        return null;
+    }
+
+    // Unread count is reset when the conversation is opened, replied to or marked as read.
+    private int getUnreadCount(Message message, Contact contact) {
+        if (message.getGroupId() != null) {
+            return messageDatabaseService.getUnreadMessageCountForChannel(message.getGroupId());
+        }
+        return contact != null && contact.getUnreadCount() != null ? contact.getUnreadCount() : 0;
+    }
+
+    // Appends to the conversation's existing notification history, keeping only the unread messages (at most MAX_NOTIFICATION_MESSAGES).
+    // The active notification can still hold read messages, e.g. when the system keeps it on screen after a direct reply.
+    private NotificationCompat.MessagingStyle addToMessagingStyle(Notification activeNotification, NotificationCompat.MessagingStyle.Message styleMessage, int unreadCount) {
+        NotificationCompat.MessagingStyle messagingStyle = activeNotification != null ? NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(activeNotification) : null;
+        if (messagingStyle == null) {
+            messagingStyle = new NotificationCompat.MessagingStyle(new Person.Builder().setName(context.getString(R.string.km_notification_you)).build());
+        }
+        messagingStyle.addMessage(styleMessage);
+        int maxMessages = Math.min(Math.max(unreadCount, 1), MAX_NOTIFICATION_MESSAGES);
+        List<NotificationCompat.MessagingStyle.Message> messages = messagingStyle.getMessages();
+        while (messages.size() > maxMessages) {
+            messages.remove(0);
+        }
+        return messagingStyle;
     }
 
     static class NotificationInfo {

@@ -1,71 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/km_form_item_root_layout"
-    android:layout_width="wrap_content"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
 
     <TextView
         android:id="@+id/km_form_label_text"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
         android:textSize="14sp" />
 
     <EditText
         android:id="@+id/km_form_edit_text"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
-        android:width="240dp"
-        android:height="32dp"
+        android:layout_marginTop="6dp"
         android:background="@drawable/km_form_edit_text_background"
-        android:gravity="start"
-        android:padding="5dp"
+        android:gravity="start|center_vertical"
+        android:minHeight="42dp"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
         android:scrollbars="vertical"
-        android:textSize="14sp" />
+        android:textSize="16sp" />
 
     <io.kommunicate.ui.conversation.richmessaging.views.KmFlowLayout
         android:id="@+id/km_form_selection_layout"
-        android:layout_width="240dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="6dp"
         android:visibility="gone" />
 
     <TextView
         android:id="@+id/km_form_date_picker"
-        android:layout_width="240dp"
-        android:layout_height="32dp"
-        android:layout_marginTop="5dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:background="@drawable/km_form_edit_text_background"
+        android:drawablePadding="8dp"
+        android:gravity="start|center_vertical"
         android:maxLines="1"
-        android:padding="5dp"
+        android:minHeight="42dp"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
         android:textColor="@color/km_black_color"
-        android:textSize="14sp"
+        android:textSize="16sp"
         android:visibility="gone" />
 
     <FrameLayout
         android:id="@+id/km_form_dropdown_list_container"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="6dp"
         android:background="@drawable/km_form_edit_text_background"
         android:visibility="gone">
 
         <Spinner
             android:id="@+id/km_form_dropdown_list"
-            android:layout_width="240dp"
-            android:layout_height="32dp"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
             android:maxLines="1"
-            android:padding="5dp"
-            android:textSize="14sp" />
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:textSize="16sp" />
     </FrameLayout>
 
     <TextView
         android:id="@+id/km_form_validation_text"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="4dp"
         android:textColor="@color/km_toast_error_color"
+        android:textSize="12sp"
         android:visibility="gone" />
 </LinearLayout>

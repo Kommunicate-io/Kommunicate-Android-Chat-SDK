@@ -19,6 +19,7 @@ import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.style.TextAppearanceSpan;
 import android.text.style.UnderlineSpan;
+import android.text.util.Linkify;
 import android.util.DisplayMetrics;
 import android.util.Pair;
 import android.util.TypedValue;
@@ -123,6 +124,8 @@ import io.kommunicate.utils.KmConstants;
 import io.kommunicate.utils.KmUtils;
 import io.noties.markwon.Markwon;
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin;
+import io.noties.markwon.linkify.LinkifyPlugin;
+import io.noties.markwon.movement.MovementMethodPlugin;
 import io.sentry.Hint;
 import io.sentry.Sentry;
 
@@ -264,6 +267,8 @@ public class DetailedConversationAdapter extends RecyclerView.Adapter implements
         this.customizationSettings = customizationSettings;
         this.markwon = Markwon.builder(context)
                 .usePlugin(StrikethroughPlugin.create())
+                .usePlugin(MovementMethodPlugin.link())
+                .usePlugin(LinkifyPlugin.create(Linkify.ALL))
                 .build();
         geoApiKey = KommunicateSettings.getInstance(context).getGeoApiKey();
         contactImageLoader = new ImageLoader(context, ImageUtils.getLargestScreenDimension((Activity) context)) {
@@ -1240,6 +1245,7 @@ public class DetailedConversationAdapter extends RecyclerView.Adapter implements
             }
 
             if (myHolder.messageTextView != null) {
+                myHolder.messageTextView.setAutoLinkMask(Linkify.ALL);
                 myHolder.messageTextView.setTextColor(message.isTypeOutbox() ?
                         Color.parseColor(isDarkModeEnabled ? customizationSettings.getSentMessageTextColor().get(1) : customizationSettings.getSentMessageTextColor().get(0)) : Color.parseColor(isDarkModeEnabled ? customizationSettings.getReceivedMessageTextColor().get(1) : customizationSettings.getReceivedMessageTextColor().get(0)));
                 myHolder.messageTextView.setLinkTextColor(message.isTypeOutbox() ?
@@ -1287,6 +1293,7 @@ public class DetailedConversationAdapter extends RecyclerView.Adapter implements
                 } else {
                     myHolder.mapImageView.setVisibility(View.GONE);
                     myHolder.chatLocation.setVisibility(View.GONE);
+                    myHolder.messageTextView.setAutoLinkMask(0);
                     markwon.setMarkdown(myHolder.messageTextView, EmoticonUtils.getSmiledText(context, message.getMessage(), emojiconHandler).toString());                }
 
                 if (myHolder.messageTextLayout != null) {
@@ -1493,6 +1500,49 @@ public class DetailedConversationAdapter extends RecyclerView.Adapter implements
             notifyItemChanged(position - 1);
             position--;
         }
+    }
+
+    public void onItemRemoved(int position) {
+        if (originalList != null) {
+            notifyDataSetChanged();
+            return;
+        }
+        notifyItemRemoved(position);
+        if (position > 0 && position - 1 < messageList.size()) {
+            notifyItemChanged(position - 1);
+        }
+        if (position < messageList.size()) {
+            notifyItemChanged(position);
+        }
+    }
+
+    public void onMessagesAppended(int previousSize) {
+        int addedCount = messageList.size() - previousSize;
+        if (addedCount <= 0 || !canUpdateIncrementally(previousSize)) {
+            notifyDataSetChanged();
+            return;
+        }
+        notifyItemRangeInserted(previousSize, addedCount);
+        notifyItemChanged(previousSize - 1);
+    }
+
+    public void onMessageChanged(int position) {
+        if (position < 0 || position >= messageList.size() || originalList != null) {
+            notifyDataSetChanged();
+            return;
+        }
+        notifyItemChanged(position);
+        if (position > 0) {
+            notifyItemChanged(position - 1);
+        }
+    }
+
+    private boolean canUpdateIncrementally(int previousSize) {
+        return previousSize > 0
+                && previousSize <= messageList.size()
+                && originalList == null
+                && !(themeHelper.isHidePostCTA() || themeHelper.isDisableFormPostSubmit())
+                && !messageList.get(previousSize - 1).isTypingMessage();
     }
 
     protected Pair<Integer, Integer> getReceivedMessageBgColors(Contact contact, Message message) {

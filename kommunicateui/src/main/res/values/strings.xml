@@ -15,6 +15,14 @@
     <string name="delete_conversation_failed">Delete failed.</string>
     <string name="menu_search">Search</string>
     <string name="faq_option">FAQ</string>
+    <string name="km_home_tab_welcome">Welcome</string>
+    <string name="km_home_tab_news">News</string>
+    <string name="km_home_welcome_emoji">👋</string>
+    <string name="km_home_welcome_greeting">HELLO</string>
+    <string name="km_home_welcome_title">How can we help you?</string>
+    <string name="km_home_view_conversations">View conversations</string>
+    <string name="km_home_coming_soon">Nothing to show here yet.</string>
+    <string name="km_home_news_learn_more">Learn more</string>
     <string name="menu_add_contact">Create a new contact</string>
     <string name="menu_edit_contact">Edit Contact</string>
     <string name="no_contacts">No Contacts Found</string>
@@ -170,6 +178,13 @@
     <string name="cancel">Cancel</string>
     <string name="Add_caption">Add caption..</string>
     <string name="New_Attachment">New Attachment</string>
+    <string name="km_preview_rotate">Rotate</string>
+    <string name="km_preview_confirm">Use photo</string>
+    <string name="km_preview_save_failed">Unable to prepare the photo</string>
+    <string name="km_preview_edit">Edit photo</string>
+    <string name="km_preview_message_hint">Type your message...</string>
+    <string name="km_attachment_remove">Remove attachment</string>
+    <string name="km_attachment_file_type">%1$s file</string>
     <string name="send_location">Send Location</string>
     <string name="send_your_current_location">Send your Current Location</string>
     <string name="Add_Contacts">Add Contacts</string>
@@ -301,6 +316,7 @@
     <string name="ask_for_email">How may we reach you?</string>
     <string name="invalid_email">Enter a valid email</string>
     <string name="select_language">Select a language</string>
+    <string name="km_select_country">Select a country</string>
     <string name="changed_language_to">Changed language to %1$s</string>
     <string name="agent_experience">2 year of experience</string>
     <string name="agent_rating">4.5</string>
@@ -310,7 +326,7 @@
     <string name="summary_sample_text">Summary Sample text Summary Sample text Summary Sample text Summary Sample text Summary Sample text Summary Sample text Summary Sample text Summary Sample text Summary Sample text </string>
     <string name="read_more">Read more</string>
     <string name="summary_title">Summary</string>
-    <string name="in_queue_position">You are currently #%1$s in the waiting queue, our agents will get back to you shortly</string>
+    <string name="in_queue_position">You are currently #%1$s in the queue. Average wait time for a customer is 10 minutes.</string>
     <string name="in_queue">In Queue...</string>
     <string name="km_voice_mode_content_description">Open voice mode</string>
     <string name="km_voice_microphone_content_description">Pause or resume voice mode</string>
@@ -318,4 +334,6 @@
     <string name="km_voice_listening">Listening...</string>
     <string name="km_voice_transcribing">Transcribing...</string>
     <string name="km_voice_powered_by">AI Agent powered by Kommunicate</string>
+    <string name="km_in_app_banner_time">• now</string>
+    <string name="km_in_app_banner_expand">Expand or collapse message</string>
 </resources>

@@ -134,7 +134,7 @@ public class FeedbackInputFragmentv2 extends BottomSheetDialogFragment implement
         }
 
         if (etComment != null) {
-            etComment.setBackgroundResource(isCurrentlyInDarkMode ? R.drawable.et_text_bg_v2 : R.drawable.edit_text_bg);
+            etComment.setBackgroundResource(isCurrentlyInDarkMode ? R.drawable.edit_text_bg_night : R.drawable.et_text_bg_v2);
             etComment.setHintTextColor(Color.parseColor(isCurrentlyInDarkMode ? editTextFeedbackCommentHintColor.second : editTextFeedbackCommentHintColor.first));
             etComment.setTextColor(Color.parseColor(isCurrentlyInDarkMode ? textViewTitleColor.second : textViewTitleColor.first));
         }
@@ -180,6 +180,7 @@ public class FeedbackInputFragmentv2 extends BottomSheetDialogFragment implement
         feedbackContainer = view.findViewById(R.id.feedback_container);
         tvTitle = view.findViewById(R.id.tv_feedback_title);
         tvFeedbackTitle = view.findViewById(R.id.tv_feedback);
+        setupModes(isCurrentlyInDarkMode);
 
         btnSubmit.setOnClickListener(new View.OnClickListener() {
             @Override

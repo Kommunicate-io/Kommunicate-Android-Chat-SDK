@@ -1,5 +1,6 @@
 package io.kommunicate.devkit.api.conversation;
 
+import android.os.Parcelable;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -1104,8 +1105,8 @@ public class MobiComConversationService {
             }
 
             Intent intent = new Intent(context, UserIntentService.class);
-            intent.putExtra(UserIntentService.CONTACT, contact);
-            intent.putExtra(UserIntentService.CHANNEL, channel);
+            intent.putExtra(UserIntentService.CONTACT, (Parcelable) contact);
+            intent.putExtra(UserIntentService.CHANNEL, (Parcelable) channel);
             intent.putExtra(UserIntentService.UNREAD_COUNT, unreadCount);
             UserIntentService.enqueueWork(context, intent);
         } catch (Exception e) {

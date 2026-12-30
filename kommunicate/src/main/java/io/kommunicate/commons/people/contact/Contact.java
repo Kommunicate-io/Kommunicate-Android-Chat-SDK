@@ -1,5 +1,7 @@
 package io.kommunicate.commons.people.contact;
 
+import android.os.Parcel;
+import android.os.Parcelable;
 import android.text.TextUtils;
 
 import io.kommunicate.commons.json.JsonMarker;
@@ -16,7 +18,7 @@ import java.util.TimeZone;
 /**
  * @author devashish
  */
-public class Contact extends JsonMarker {
+public class Contact extends JsonMarker implements Parcelable {
 
     private static final long serialVersionUID = 6539430363524436833L;
     public static final String R_DRAWABLE = "R.drawable";
@@ -411,6 +413,88 @@ public class Contact extends JsonMarker {
     public boolean isUserDisplayUpdateRequired() {
         return metadata != null && !metadata.isEmpty() && metadata.containsKey(AL_DISPLAY_NAME_UPDATED) && !TRUE.equals(metadata.get(AL_DISPLAY_NAME_UPDATED));
     }
+
+    private Contact(Parcel in) {
+        firstName = in.readString();
+        middleName = in.readString();
+        lastName = in.readString();
+        emailIds = in.createStringArrayList();
+        contactNumbers = in.createStringArrayList();
+        phoneNumbers = in.readHashMap(String.class.getClassLoader());
+        contactNumber = in.readString();
+        contactId = in.readLong();
+        fullName = in.readString();
+        userId = in.readString();
+        imageURL = in.readString();
+        localImageUrl = in.readString();
+        emailId = in.readString();
+        applicationId = in.readString();
+        connected = in.readByte() != 0;
+        lastSeenAtTime = (Long) in.readValue(Long.class.getClassLoader());
+        checked = in.readByte() != 0;
+        unreadCount = (Integer) in.readValue(Integer.class.getClassLoader());
+        blocked = in.readByte() != 0;
+        blockedBy = in.readByte() != 0;
+        status = in.readString();
+        contactType = (short) in.readInt();
+        userTypeId = (Short) in.readValue(Short.class.getClassLoader());
+        deletedAtTime = (Long) in.readValue(Long.class.getClassLoader());
+        notificationAfterTime = (Long) in.readValue(Long.class.getClassLoader());
+        lastMessageAtTime = (Long) in.readValue(Long.class.getClassLoader());
+        metadata = in.readHashMap(String.class.getClassLoader());
+        roleType = (Short) in.readValue(Short.class.getClassLoader());
+        applozicType = in.readByte() != 0;
+    }
+
+    @Override
+    public void writeToParcel(Parcel dest, int flags) {
+        dest.writeString(firstName);
+        dest.writeString(middleName);
+        dest.writeString(lastName);
+        dest.writeStringList(emailIds);
+        dest.writeStringList(contactNumbers);
+        dest.writeMap(phoneNumbers);
+        dest.writeString(contactNumber);
+        dest.writeLong(contactId);
+        dest.writeString(fullName);
+        dest.writeString(userId);
+        dest.writeString(imageURL);
+        dest.writeString(localImageUrl);
+        dest.writeString(emailId);
+        dest.writeString(applicationId);
+        dest.writeByte((byte) (connected ? 1 : 0));
+        dest.writeValue(lastSeenAtTime);
+        dest.writeByte((byte) (checked ? 1 : 0));
+        dest.writeValue(unreadCount);
+        dest.writeByte((byte) (blocked ? 1 : 0));
+        dest.writeByte((byte) (blockedBy ? 1 : 0));
+        dest.writeString(status);
+        dest.writeInt(contactType);
+        dest.writeValue(userTypeId);
+        dest.writeValue(deletedAtTime);
+        dest.writeValue(notificationAfterTime);
+        dest.writeValue(lastMessageAtTime);
+        dest.writeMap(metadata);
+        dest.writeValue(roleType);
+        dest.writeByte((byte) (applozicType ? 1 : 0));
+    }
+
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    public static final Creator<Contact> CREATOR = new Creator<Contact>() {
+        @Override
+        public Contact createFromParcel(Parcel in) {
+            return new Contact(in);
+        }
+
+        @Override
+        public Contact[] newArray(int size) {
+            return new Contact[size];
+        }
+    };
 
     @Override
     public String toString() {

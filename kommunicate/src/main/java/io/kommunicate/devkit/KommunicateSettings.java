@@ -1,5 +1,6 @@
 package io.kommunicate.devkit;
 
+import android.os.Parcelable;
 import static io.kommunicate.utils.KmConstants.KM_USER_LOCALE;
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -222,9 +223,9 @@ public class KommunicateSettings {
     public static void subscribeToTyping(Context context, Channel channel, Contact contact) {
         Intent intent = new Intent(context, MqttIntentService.class);
         if (channel != null) {
-            intent.putExtra(MqttIntentService.CHANNEL, channel);
+            intent.putExtra(MqttIntentService.CHANNEL, (Parcelable) channel);
         } else if (contact != null) {
-            intent.putExtra(MqttIntentService.CONTACT, contact);
+            intent.putExtra(MqttIntentService.CONTACT, (Parcelable) contact);
         }
         intent.putExtra(MqttIntentService.SUBSCRIBE_TO_TYPING, true);
         MqttIntentService.enqueueWork(context, intent);
@@ -233,9 +234,9 @@ public class KommunicateSettings {
     public static void unSubscribeToTyping(Context context, Channel channel, Contact contact) {
         Intent intent = new Intent(context, MqttIntentService.class);
         if (channel != null) {
-            intent.putExtra(MqttIntentService.CHANNEL, channel);
+            intent.putExtra(MqttIntentService.CHANNEL, (Parcelable) channel);
         } else if (contact != null) {
-            intent.putExtra(MqttIntentService.CONTACT, contact);
+            intent.putExtra(MqttIntentService.CONTACT, (Parcelable) contact);
         }
         intent.putExtra(MqttIntentService.UN_SUBSCRIBE_TO_TYPING, true);
         MqttIntentService.enqueueWork(context, intent);
@@ -245,9 +246,9 @@ public class KommunicateSettings {
         Intent intent = new Intent(context, MqttIntentService.class);
 
         if (channel != null) {
-            intent.putExtra(MqttIntentService.CHANNEL, channel);
+            intent.putExtra(MqttIntentService.CHANNEL, (Parcelable) channel);
         } else if (contact != null) {
-            intent.putExtra(MqttIntentService.CONTACT, contact);
+            intent.putExtra(MqttIntentService.CONTACT, (Parcelable) contact);
         }
         intent.putExtra(MqttIntentService.TYPING, typingStarted);
         MqttIntentService.enqueueWork(context, intent);

@@ -80,8 +80,8 @@ public class UserIntentService extends CoreJobIntentService {
     @Override
     protected void onHandleWork(@NonNull Intent intent) {
         Integer unreadCount = intent.getIntExtra(UNREAD_COUNT, 0);
-        Contact contact = (Contact) intent.getSerializableExtra(CONTACT);
-        Channel channel = (Channel) intent.getSerializableExtra(CHANNEL);
+        Contact contact = intent.getParcelableExtra(CONTACT);
+        Channel channel = intent.getParcelableExtra(CHANNEL);
         String messageKey = intent.getStringExtra(PAIRED_MESSAGE_KEY_STRING);
 
         if (contact != null) {

@@ -1,5 +1,6 @@
 package io.kommunicate.ui.conversation.fragment;
 
+import android.os.Parcelable;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 import static io.kommunicate.ui.conversation.richmessaging.models.v2.KmCustomInputModel.UpdateUserDetails;
@@ -1000,8 +1001,8 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
                             typingStarted = true;
                             handleSendAndRecordButtonView(true);
                             Intent intent = new Intent(getActivity(), MqttIntentService.class);
-                            intent.putExtra(MqttIntentService.CHANNEL, channel);
-                            intent.putExtra(MqttIntentService.CONTACT, contact);
+                            intent.putExtra(MqttIntentService.CHANNEL, (Parcelable) channel);
+                            intent.putExtra(MqttIntentService.CONTACT, (Parcelable) contact);
                             intent.putExtra(MqttIntentService.TYPING, typingStarted);
                             MqttIntentService.enqueueWork(getActivity(), intent);
                         }
@@ -1039,8 +1040,8 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
                             typingStarted = false;
                             handleSendAndRecordButtonView(!TextUtils.isEmpty(filePath));
                             Intent intent = new Intent(getActivity(), MqttIntentService.class);
-                            intent.putExtra(MqttIntentService.CHANNEL, channel);
-                            intent.putExtra(MqttIntentService.CONTACT, contact);
+                            intent.putExtra(MqttIntentService.CHANNEL, (Parcelable) channel);
+                            intent.putExtra(MqttIntentService.CONTACT, (Parcelable) contact);
                             intent.putExtra(MqttIntentService.TYPING, typingStarted);
                             MqttIntentService.enqueueWork(getActivity(), intent);
                         }
@@ -1075,8 +1076,8 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
                 if (hasFocus) {
                     if (typingStarted) {
                         Intent intent = new Intent(getActivity(), MqttIntentService.class);
-                        intent.putExtra(MqttIntentService.CHANNEL, channel);
-                        intent.putExtra(MqttIntentService.CONTACT, contact);
+                        intent.putExtra(MqttIntentService.CHANNEL, (Parcelable) channel);
+                        intent.putExtra(MqttIntentService.CONTACT, (Parcelable) contact);
                         intent.putExtra(MqttIntentService.TYPING, typingStarted);
                         MqttIntentService.enqueueWork(getActivity(), intent);
 
@@ -2409,8 +2410,8 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
                             messageDatabaseService.updateReadStatusForKeyString(message.getKeyString());
                             Intent intent = new Intent(getActivity(), UserIntentService.class);
                             intent.putExtra(UserIntentService.PAIRED_MESSAGE_KEY_STRING, message.getKeyString());
-                            intent.putExtra(UserIntentService.CONTACT, contact);
-                            intent.putExtra(UserIntentService.CHANNEL, channel);
+                            intent.putExtra(UserIntentService.CONTACT, (Parcelable) contact);
+                            intent.putExtra(UserIntentService.CHANNEL, (Parcelable) channel);
                             UserIntentService.enqueueWork(getActivity(), intent);
                         } catch (Exception e) {
                             Utils.printLog(getContext(), TAG, "Got exception while read");
@@ -4766,7 +4767,7 @@ public abstract class MobiComConversationFragment extends Fragment implements Vi
                         ((AppCompatActivity) getActivity()).getSupportActionBar().setSubtitle("");
                     }
                     Intent intent = new Intent(getActivity(), MqttIntentService.class);
-                    intent.putExtra(MqttIntentService.CONTACT, contact);
+                    intent.putExtra(MqttIntentService.CONTACT, (Parcelable) contact);
                     intent.putExtra(MqttIntentService.STOP_TYPING, true);
                     MqttIntentService.enqueueWork(getActivity(), intent);
                 }

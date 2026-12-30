@@ -1,5 +1,6 @@
 package io.kommunicate.ui.conversation.activity;
 
+import android.os.Parcelable;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -321,8 +322,8 @@ public class ConversationActivity extends KmBaseActivity implements MessageCommu
 
     @Override
     protected void onSaveInstanceState(Bundle savedInstanceState) {
-        savedInstanceState.putSerializable(CONTACT, contact);
-        savedInstanceState.putSerializable(CHANNEL, channel);
+        savedInstanceState.putParcelable(CONTACT, contact);
+        savedInstanceState.putParcelable(CHANNEL, channel);
         savedInstanceState.putSerializable(CONVERSATION_ID, currentConversationId);
 
         if (capturedImageUri != null) {
@@ -480,8 +481,8 @@ public class ConversationActivity extends KmBaseActivity implements MessageCommu
                         Uri.parse(savedInstanceState.getString(CAPTURED_VIDEO_URI)) : null;
                 mediaFile = savedInstanceState.getSerializable(LOAD_FILE) != null ? (File) savedInstanceState.getSerializable(LOAD_FILE) : null;
 
-                contact = (Contact) savedInstanceState.getSerializable(CONTACT);
-                channel = (Channel) savedInstanceState.getSerializable(CHANNEL);
+                contact = savedInstanceState.getParcelable(CONTACT);
+                channel = savedInstanceState.getParcelable(CHANNEL);
                 currentConversationId = savedInstanceState.getInt(CONVERSATION_ID);
                 if (contact != null || channel != null) {
                     if (channel != null) {
@@ -1302,7 +1303,7 @@ public class ConversationActivity extends KmBaseActivity implements MessageCommu
                     Conversation conversation = ConversationService.getInstance(this).getConversationByConversationId(currentConversationId);
                     callIntent.putExtra(ConversationUIService.TOPIC_ID, conversation.getTopicId());
                 }
-                callIntent.putExtra(ConversationUIService.CONTACT, contact);
+                callIntent.putExtra(ConversationUIService.CONTACT, (Parcelable) contact);
                 startActivity(callIntent);
             }
         } catch (Exception e) {

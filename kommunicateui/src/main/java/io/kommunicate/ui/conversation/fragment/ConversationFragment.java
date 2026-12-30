@@ -47,10 +47,10 @@ public class ConversationFragment extends MobiComConversationFragment implements
         ConversationFragment f = new ConversationFragment();
         Bundle args = new Bundle();
         if (contact != null) {
-            args.putSerializable(CONTACT, contact);
+            args.putParcelable(CONTACT, contact);
         }
         if (channel != null) {
-            args.putSerializable(CHANNEL, channel);
+            args.putParcelable(CHANNEL, channel);
         }
         if (conversationId != null) {
             args.putInt(CONVERSATION_ID, conversationId);
@@ -70,8 +70,8 @@ public class ConversationFragment extends MobiComConversationFragment implements
         this.messageIntentClass = MessageIntentService.class;
         bundle = getArguments();
         if (bundle != null) {
-            contact = (Contact) bundle.getSerializable(CONTACT);
-            channel = (Channel) bundle.getSerializable(CHANNEL);
+            contact = bundle.getParcelable(CONTACT);
+            channel = bundle.getParcelable(CHANNEL);
             currentConversationId = bundle.getInt(CONVERSATION_ID);
             searchString = bundle.getString(SEARCH_STRING);
             messageSearchString = bundle.getString(ConversationUIService.MESSAGE_SEARCH_STRING);

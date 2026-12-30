@@ -1,5 +1,7 @@
 package io.kommunicate.commons.people.channel;
 
+import android.os.Parcel;
+import android.os.Parcelable;
 import android.text.TextUtils;
 
 import annotations.CleanUpRequired;
@@ -20,7 +22,7 @@ import java.util.TimeZone;
 /**
  * Created by devashish on 5/9/14.
  */
-public class Channel extends JsonMarker {
+public class Channel extends JsonMarker implements Parcelable {
 
     private static final long serialVersionUID = -8104332998622250852L;
     private Map<String, String> metadata = new HashMap<>();
@@ -389,6 +391,68 @@ public class Channel extends JsonMarker {
         public static final String CLOSED = "2";
         public static final String RESOLVED = "3";
     }
+
+    private Channel(Parcel in) {
+        metadata = in.readHashMap(String.class.getClassLoader());
+        key = (Integer) in.readValue(Integer.class.getClassLoader());
+        parentKey = (Integer) in.readValue(Integer.class.getClassLoader());
+        parentClientGroupId = in.readString();
+        clientGroupId = in.readString();
+        subGroupCount = in.readInt();
+        name = in.readString();
+        adminKey = in.readString();
+        type = (Short) in.readValue(Short.class.getClassLoader());
+        unreadCount = in.readInt();
+        userCount = in.readInt();
+        imageUrl = in.readString();
+        localImageUri = in.readString();
+        conversationPxy = in.readParcelable(Conversation.class.getClassLoader());
+        contacts = in.createTypedArrayList(Contact.CREATOR);
+        notificationAfterTime = (Long) in.readValue(Long.class.getClassLoader());
+        deletedAtTime = (Long) in.readValue(Long.class.getClassLoader());
+        kmStatus = in.readInt();
+        groupUsers = in.createTypedArrayList(ChannelUserMapper.CREATOR);
+    }
+
+    @Override
+    public void writeToParcel(Parcel dest, int flags) {
+        dest.writeMap(metadata);
+        dest.writeValue(key);
+        dest.writeValue(parentKey);
+        dest.writeString(parentClientGroupId);
+        dest.writeString(clientGroupId);
+        dest.writeInt(subGroupCount);
+        dest.writeString(name);
+        dest.writeString(adminKey);
+        dest.writeValue(type);
+        dest.writeInt(unreadCount);
+        dest.writeInt(userCount);
+        dest.writeString(imageUrl);
+        dest.writeString(localImageUri);
+        dest.writeParcelable(conversationPxy, flags);
+        dest.writeTypedList(contacts);
+        dest.writeValue(notificationAfterTime);
+        dest.writeValue(deletedAtTime);
+        dest.writeInt(kmStatus);
+        dest.writeTypedList(groupUsers);
+    }
+
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    public static final Creator<Channel> CREATOR = new Creator<Channel>() {
+        @Override
+        public Channel createFromParcel(Parcel in) {
+            return new Channel(in);
+        }
+
+        @Override
+        public Channel[] newArray(int size) {
+            return new Channel[size];
+        }
+    };
 
     @Override
     public String toString() {

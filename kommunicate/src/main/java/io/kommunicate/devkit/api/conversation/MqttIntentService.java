@@ -68,8 +68,8 @@ public class MqttIntentService extends CoreJobIntentService {
         if (subscribe) {
             MqttService.getInstance(getApplicationContext()).subscribe(useEncryptedTopic);
         }
-        Contact contact = (Contact) intent.getSerializableExtra(CONTACT);
-        Channel channel = (Channel) intent.getSerializableExtra(CHANNEL);
+        Contact contact = intent.getParcelableExtra(CONTACT);
+        Channel channel = intent.getParcelableExtra(CHANNEL);
 
         boolean subscribeToTyping = intent.getBooleanExtra(SUBSCRIBE_TO_TYPING, false);
         if (subscribeToTyping) {

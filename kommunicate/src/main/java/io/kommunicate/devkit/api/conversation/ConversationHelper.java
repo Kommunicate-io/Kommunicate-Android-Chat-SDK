@@ -1,5 +1,6 @@
 package io.kommunicate.devkit.api.conversation;
 
+import android.os.Parcelable;
 import android.content.Context;
 import android.content.Intent;
 import android.text.TextUtils;
@@ -323,8 +324,8 @@ public class ConversationHelper {
             }
 
             Intent intent = new Intent(context, UserIntentService.class);
-            intent.putExtra(UserIntentService.CONTACT, contact);
-            intent.putExtra(UserIntentService.CHANNEL, channel);
+            intent.putExtra(UserIntentService.CONTACT, (Parcelable) contact);
+            intent.putExtra(UserIntentService.CHANNEL, (Parcelable) channel);
             intent.putExtra(UserIntentService.UNREAD_COUNT, unreadCount);
             if (!TextUtils.isEmpty(pairedMessageKey)) {
                 intent.putExtra(UserIntentService.PAIRED_MESSAGE_KEY_STRING, pairedMessageKey);
